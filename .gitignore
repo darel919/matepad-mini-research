@@ -19,3 +19,4 @@ captures/
 .env.*
 .DS_Store
 __pycache__/
+.agents/skills/reverse-engineer-anything/
