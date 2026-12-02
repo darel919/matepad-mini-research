@@ -1,0 +1,5 @@
+cat: /proc/cmdline: Permission denied
+cat: /proc/partitions: Permission denied
+Linux localhost 5.10.43 #1 SMP PREEMPT Thu Sep 3 12:01:59 CST 2026 aarch64
+Linux version 5.10.43 (HarmonyOS@localhost) (BiSheng Mobile CPU STD 202.0.0.B043 clang version 15.0.4 (244ede6e545d), LLD 15.0.4) #1 SMP PREEMPT Thu Sep 3 12:01:59 CST 2026
+dmesg: klogctl: Operation not permitted

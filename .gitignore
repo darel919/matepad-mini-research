@@ -1,0 +1,21 @@
+# Private captures, firmware and local credentials
+private/
+local/
+raw/
+captures/
+*.img
+*.bin
+*.elf
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+*.rar
+*.log
+*.pem
+*.key
+.env
+.env.*
+.DS_Store
+__pycache__/
