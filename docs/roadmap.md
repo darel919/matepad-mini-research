@@ -17,6 +17,8 @@ The Android 12 GSI CI status snapshot, branch-grid shell, credential-free build-
 
 [E081](../evidence/2026-12-03-local-gsi-artifact-filename-screen.md) found no filename matching the screened GSI image and target-files patterns in the research checkout or Downloads directory. This bounded local scan does not establish whether an artifact exists elsewhere or under another name.
 
+[E098](../evidence/2026-12-03-huawei-stock-firmware-distribution-screen.md) screens Huawei's public MLR-W09 support, update, HiSuite, and restoration pages for G002. The reviewed pages expose no exact `.118` firmware archive or model-specific restore target. Generic updater and recovery documentation does not establish MLR-W09 eligibility. Phase 1 still requires a distinct, authenticated stock firmware package before boot, AVB, or DTB claims; the acquisition path remains blocked pending publicly available exact-model package and integrity metadata.
+
 [E060](../evidence/2026-12-03-android12-gsi-external-product-includes.md) identifies eight optional public font/hyphenation product includes with no searched HAL/VINTF tokens. The pinned `default.xml` has no `<include>` elements; three remaining optional paths have no project entries and remain unverified for any local/vendor overlay.
 
 [E078](../evidence/2026-12-03-android12-gsi-framework-manifest-inputs.md) traces the GSI's system, product and `system_ext` manifest modules. The screened default product files declare no extra manifest inputs, and the default `system_ext` manifest is empty; the final value of `PRODUCT_MANIFEST_FILES` remains unknown. E096 confirms the allocator fragment in the app-testing image; the other three absent tuples, generated compliance-GSI fragments and final `checkvintf` result remain unresolved.

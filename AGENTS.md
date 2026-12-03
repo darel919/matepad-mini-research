@@ -10,6 +10,7 @@ Advance documented, reproducible, software-only research toward owner-controlled
 - Default to offline source/firmware metadata analysis and strictly read-only ADB queries. Only the owner authorizes access to the connected device. Never target a different device or service.
 - No automatic privilege escalation, exploit execution, brute-force attempts, flashing, erasing, unlocking, relocking, downgrading, sideloading, partition writes, root commands, remounts, security setting changes, or rebooting into special modes. Stop and request explicit approval before any state-changing experiment; document risks, prerequisites, exact scope, and verified restoration options. No unverified experiment that risks permanent damage on this device.
 - Do not treat a shell restriction as permission to bypass it. Record denial as a result. No attacks on third-party devices or services. Report newly discovered vulnerabilities responsibly; do not publish sensitive exploit details, secrets or private keys.
+- Never contact Huawei, Huawei Support, or an authorized service provider for this research. Do not recommend outreach as a next action. Use public sources and record inaccessible information as unknown or blocked.
 - No publication of serials, identifiers, account numbers, MACs, network data, personal paths, tokens, user data, or raw dumps. Prefer allowlisted metadata. Keep private artifacts outside Git. Never use the public repository as a scratchpad for private logs.
 
 ## Workflow

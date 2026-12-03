@@ -1877,3 +1877,31 @@ See [E014](../evidence/2026-12-02-mlr-w09-4.3.0.118/E014-runtime-vintf-hidl-list
 **Not tested:** `/odm/etc`, `/vendor/lib64/hw`, `/vendor/firmware`, elevated access, alternate paths, binary scans or device changes.
 
 **Next:** Treat the denial as the current access result. Continue offline analysis with available public source archives and keep fitted component identities unknown.
+
+# 2026-12-03: Entry 098: Huawei stock firmware distribution screen
+
+**Goal ID:** G002, with a recovery-path implication for G003.
+
+**Research question:** Does Huawei's public distribution documentation expose a complete stock firmware package for MLR-W09 on `4.3.0.118(C301E3R1P2)`, or identify a model-specific restore target?
+
+**Previous evidence:** E019 records Huawei's MLR-W09 HarmonyOS 4.3.0 source-package listing. E085 verifies that archive as a source package and finds no stock boot, vbmeta, UPDATE.APP, update ZIP, or standalone DTB/DTBO filenames. E038 reviews generic restoration guidance without confirming MLR-W09 support.
+
+**Methodology:** Reviewed Huawei's global MatePad Mini support page, tablet update guide, system restoration guide, and HiSuite page through browser-backed search and page open on 2026-12-03. Search queries targeted MLR-W09, firmware `.118`, firmware download, eRecovery, and HiSuite. No device was queried and no package was downloaded. The browser tool did not expose a version. Codex GPT-6-luna (max) conducted the research; a second GPT-6-luna (max) agent independently recommended this goal and reviewed the report for unsupported claims, finding none. No human review was recorded.
+
+**External:** Huawei's public tablet guide sends users to the device's Software update screen for available packages. The generic system restoration guide says some devices do not support HiSuite restoration, the restore version cannot be selected, and eRecovery downloads the latest package information. The global MLR-W09 support page lists the product but exposes no firmware version or package metadata. The HiSuite page describes Windows system recovery and update/rollback. It limits the Mac functions to media/file management and backup/restore. None of these pages identifies MLR-W09 support or a restore target for `.118`. See [E098](../evidence/2026-12-03-huawei-stock-firmware-distribution-screen.md).
+
+**Observed:** The reviewed official pages and exact-model searches exposed no complete firmware archive, published checksum, or package-to-region mapping for `4.3.0.118(C301E3R1P2)`. E019/E085 concern source code, not a firmware bundle.
+
+**Inference:** A public model-specific acquisition and authentication path has not been established. Generic update and restoration descriptions do not prove MLR-W09 eligibility or identify which build Huawei would restore.
+
+**Unknown:** Whether Huawei updater or service tooling can provide a complete package for the exact variant, how the variant maps to Huawei's distribution regions, and which version a supported restore would install.
+
+**Not tested:** Device update checks, HiSuite detection, recovery entry, package download, firmware authentication, rollback, or device state changes.
+
+**Impact:** G002 remains blocked at package acquisition. G003 remains unverified because no model-specific restore path or version is documented in the reviewed sources. This screen does not establish that no package exists.
+
+**Next action:** Continue public, read-only searches for Huawei-published MLR-W09 package metadata, integrity hashes, and restore-version information. If no exact-model material appears, keep G002 blocked. Do not start an updater or restoration workflow on the tablet.
+
+**Owner direction:** Do not contact Huawei or authorized service providers, and do not recommend doing so. Keep future G002 work to public sources.
+
+**Status:** Blocked pending publicly available exact-model firmware and integrity metadata.
