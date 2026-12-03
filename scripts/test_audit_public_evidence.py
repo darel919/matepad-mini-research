@@ -34,12 +34,13 @@ class PublicEvidenceAuditTests(unittest.TestCase):
             self.assertNotIn("alice@private.test", output)
             self.assertNotIn("01:23:45:67:89:ab", output)
             self.assertNotIn("ghp_abcdefghijklmnopqrstuvwxyz1234567890", output)
+            self.assertNotIn("report.md", output)
 
     def test_ignores_documentation_addresses_and_redacted_placeholders(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "README.md").write_text(
-                "serialno=[redacted-serial] owner@example.com 127.0.0.1 192.0.2.10\n",
+                "serialno=[redacted-serial] password=[redacted] owner@example.com 127.0.0.1 192.0.2.10\n",
                 encoding="utf-8",
             )
 
@@ -63,10 +64,10 @@ class PublicEvidenceAuditTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             evidence = root / "evidence"
-            private = evidence / "private"
+            private = evidence / "private" / "account-76543210"
             private.mkdir(parents=True)
             (private / "capture.md").write_text("serialno=PRIVATE-DEVICE-001\n", encoding="utf-8")
-            (evidence / "capture.log").write_text("private log contents", encoding="utf-8")
+            (evidence / "capture-SERIAL-TEST-001.log").write_text("private log contents", encoding="utf-8")
 
             _, findings = audit_public_evidence(root)
             rendered = repr(findings)
@@ -74,6 +75,9 @@ class PublicEvidenceAuditTests(unittest.TestCase):
             self.assertTrue(any(finding[2] == "private_artifact_directory" for finding in findings))
             self.assertTrue(any(finding[2] == "private_artifact_file" for finding in findings))
             self.assertNotIn("PRIVATE-DEVICE-001", rendered)
+            self.assertNotIn("account-76543210", rendered)
+            self.assertNotIn("SERIAL-TEST-001", rendered)
+            self.assertNotIn("capture.log", rendered)
             self.assertNotIn("private log contents", rendered)
 
     def test_scans_tsv_files_as_public_evidence(self):
@@ -83,10 +87,47 @@ class PublicEvidenceAuditTests(unittest.TestCase):
             evidence.mkdir()
             (evidence / "inventory.tsv").write_text("label\tvalue\naccount_id\t76543210\n", encoding="utf-8")
 
+            file_count, findings = audit_public_evidence(root)
+
+            self.assertEqual(file_count, 1)
+            self.assertTrue(any(finding[2] == "personal_identifier_field" for finding in findings))
+
+    def test_scans_txt_evidence_artifacts(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            evidence = root / "evidence"
+            evidence.mkdir()
+            (evidence / "properties.txt").write_text("bssid\t01:23:45:67:89:ab\n", encoding="utf-8")
+
+            file_count, findings = audit_public_evidence(root)
+
+            self.assertEqual(file_count, 1)
+            self.assertTrue(any(finding[2] == "mac_address" for finding in findings))
+
+    def test_detects_quoted_json_and_xml_style_fields_in_markdown(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "README.md").write_text(
+                '{"serial":"SERIAL-TEST-002","access_token":"synthetic-token-value-12345"}\n'
+                '<device imei="IMEI-TEST-002" password="synthetic-password-value-12345"/>\n',
+                encoding="utf-8",
+            )
+
+            _, findings = audit_public_evidence(root)
+            categories = {finding[2] for finding in findings}
+
+            self.assertIn("personal_identifier_field", categories)
+            self.assertIn("credential_or_token", categories)
+            self.assertNotIn("SERIAL-TEST-002", repr(findings))
+
+    def test_detects_short_password_values(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "README.md").write_text("password=short123\n", encoding="utf-8")
+
             _, findings = audit_public_evidence(root)
 
-            self.assertTrue(any(finding[0] == "evidence/inventory.tsv" for finding in findings))
-            self.assertTrue(any(finding[2] == "personal_identifier_field" for finding in findings))
+            self.assertTrue(any(finding[2] == "credential_or_token" for finding in findings))
 
     def test_does_not_follow_public_directory_symlinks(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -102,7 +143,7 @@ class PublicEvidenceAuditTests(unittest.TestCase):
 
             _, findings = audit_public_evidence(root)
 
-            self.assertTrue(any(finding[0] == "docs" and finding[2] == "symlink_in_public_evidence" for finding in findings))
+            self.assertTrue(any(finding[2] == "symlink_in_public_evidence" for finding in findings))
             self.assertFalse(any(finding[2] == "email_address" for finding in findings))
 
 

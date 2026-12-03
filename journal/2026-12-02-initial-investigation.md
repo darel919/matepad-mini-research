@@ -2081,3 +2081,135 @@ See [E014](../evidence/2026-12-02-mlr-w09-4.3.0.118/E014-runtime-vintf-hidl-list
 **Assessment:** The supported inline-link subset passes across the current documented scope. This does not establish that every rendered Markdown link is valid.
 
 **Next:** Prioritize the remaining G010 tools by safe input availability and evidence value. Keep unavailable firmware and vendor graphics binaries as unknowns; do not query or modify the tablet to fill those gaps.
+
+# 2026-12-03: Entry 110: Public evidence privacy audit
+
+**Goal:** G010, add a repeatable privacy and private-artifact check for repository evidence.
+
+**Research question:** Can public research text be screened for likely identifiers, credentials, personal paths and private artifacts without printing matched values or paths?
+
+**Method:** Added [`scripts/audit_public_evidence.py`](../scripts/audit_public_evidence.py) with nine synthetic-fixture tests. It scans root-level files and Markdown, TSV and TXT content under `docs/`, `evidence/` and `journal/`. Findings contain opaque item IDs, line numbers and categories. Private directory contents and external symlink targets are not read. A separate GPT-6-luna (max) agent reviewed the implementation and tests.
+
+**Tools:** Python 3.14.4, standard library, Git.
+
+**Observed:** The nine focused tests and all 32 `scripts` tests passed. `py_compile` and `git diff --check` exited 0. The privacy scanner checked 115 public evidence text files and reported no configured markers or private artifacts. The E109 link validator checked 108 Markdown files and found no broken supported local links. See [E110](../evidence/2026-12-03-public-evidence-privacy-audit.md).
+
+**Correction:** The initial privacy scan flagged an official source-request contact in E019 and versioned Android package names as email-like. The contact value was removed while preserving the fact that the portal lists a contact; the email heuristic was narrowed to avoid the package-name false positives. No contact was made.
+
+**Independent review:** The reviewer identified output-path leakage, missing TXT scanning, unsupported structured formats, and a short-password blind spot. Findings were changed to opaque IDs, TXT was added, the content scope was narrowed to Markdown/TSV/TXT, and quoted identifier fields and short passwords were covered. Final review found no remaining material issue in the reviewed scanner changes. The reviewer did not edit files or run tests.
+
+**Limitations:** The scan is heuristic and limited to its stated files and categories. It does not prove that all personal data or secrets are absent, scan the source tree under `scripts/`, inspect private directory contents, or parse arbitrary document formats.
+
+**Next:** Review whether the existing VINTF parser can satisfy G010's remaining offline automation need. Keep firmware inventory and ELF dependency analysis blocked until suitable exact-model inputs become available.
+
+# 2026-12-03: Entry 111: VINTF AIDL parser fixture
+
+**Goal:** G010, confirm that the existing read-only VINTF parser preserves AIDL entries.
+
+**Research question:** Does the collector retain namespaced AIDL HAL and root metadata in its parsed summary?
+
+**Method:** Added a synthetic AIDL VINTF fixture to `scripts/test_collect_readonly.py`. It asserts root type/version/target-level and package/version/interface/instance fields. No device query or raw VINTF file was used.
+
+**Observed:** The focused collector suite passed all six tests; the full `scripts` suite passed all 33 tests. `py_compile` and `git diff --check` exited 0. The fixture confirms that `parse_vintf` preserves an AIDL declaration under an XML namespace. E018 reports 16 runtime XML files parsed in memory, but the raw manifests were not retained for offline testing. See [E111](../evidence/2026-12-03-vintf-aidl-parser-fixture.md).
+
+**Limitations:** This synthetic parser test does not establish that the target has AIDL HALs or verify compatibility. The parser is part of the read-only collector; no standalone complete-manifest comparison was added. E100's `checkvintf` result applies to the separate Android 12 app-testing image.
+
+**Next:** Keep formal VINTF results tied to complete manifests and the correct target. Continue firmware inventory and ELF analysis only when safe, exact-model inputs become available.
+
+# 2026-12-03: Entry 112: Evidence ID reference validator
+
+**Goal:** G010, check evidence-ID references in research documentation.
+
+**Research question:** Do visible `E###` references resolve to unique evidence records or numbered journal entries?
+
+**Method:** Added `scripts/validate_evidence_references.py` and nine synthetic tests. It reuses E109's Markdown file list and code masker, ignores HTML comments, checks inclusive ID ranges and skips symlinked paths. The tracked-input audit counted selected suffixes from `git ls-files` without printing repository paths.
+
+**Tools:** Python 3.14.4, Git 2.54.0 (Apple Git-157), standard library.
+
+**Observed:** The focused suite passed all nine tests; the full `scripts` suite passed all 42 tests. `py_compile` and `git diff --check` exited 0 for tracked changes; a separate whitespace check found no trailing whitespace in new files. The validator checked 110 Markdown files; all 103 visible evidence-ID references resolved to 108 records. The tracked checkout has no `.xml`, `.img`, `.zip`, `.bin`, `.so` or `.elf` inputs. See [E112](../evidence/2026-12-03-evidence-reference-validator.md).
+
+**Independent review:** A separate GPT-6-Luna (max) reviewer raised a possible four-digit journal-entry truncation. The existing trailing word boundary prevents it; a regression test covers `Entry 0012` and `Entry 1000`. The reviewer did not edit files or run tests. No human review was recorded.
+
+**Inference:** The repository supports evidence-reference validation, but the tracked files do not support another end-to-end VINTF check or exact-model firmware and vendor-ELF analysis. E018/E100, E085/E098 and E097/E103 record the input gaps.
+
+**Next:** Leave standalone VINTF comparison, firmware inventory and vendor ELF dependency automation open until exact inputs are available. Do not query the device to fill those gaps.
+
+# 2026-12-03: Entry 113: G008 clean-build input preflight
+
+**Goal:** G008, determine whether the candidate kernel build can be reproduced independently from the recorded inputs.
+
+**Research question:** Are the exact source, toolchain and output inputs addressable from the current repository record for a clean second build?
+
+**Method:** Re-read E104, E107 and E112; checked the tracked checkout for source/toolchain/image artifacts; inspected the recorded Docker image ID with a read-only metadata query. No private artifact directories were searched, no source was extracted, no build or download ran, and no device was queried.
+
+**Tools:** Docker 29.10.1, Python 3.14.4, Git 2.54.0 (Apple Git-157). A separate GPT-6-luna (max) agent reviewed the G008 preflight.
+
+**Observed:** The tracked checkout has no source archives, raw VINTF XML, firmware images or vendor ELF inputs. The recorded `linux/amd64` Docker image is present locally. E107 stores the source and Clang digests, configuration/output hashes, and make invocation, but it does not record host paths to the private source, toolchain or output directories. GCC, binutils and LZ4 are pinned by version only. The first build's exit status was lost; a later incremental invocation returned 0.
+
+**Independent review:** The reviewer agreed that a clean build cannot be launched from the repository record alone and recommended a read-only preflight on the already-preserved inputs when their locations are available. Do not replace unavailable recorded inputs with new downloads during that preflight.
+
+**Assessment:** The local container image is available, but not all exact build inputs are addressable from this checkout. Clean reproducibility remains unverified; this does not establish that the private artifacts are absent elsewhere. See [E113](../evidence/2026-12-03-g008-rebuild-input-preflight.md).
+
+**Next:** If the preserved input locations become available, verify source/Clang digests and exact cross-tool/LZ4 hashes, then build into a fresh output directory while keeping E107's candidate read-only.
+
+# 2026-12-03: Entry 114: Standalone VINTF inventory comparison
+
+**Goal:** G010, add an offline comparator for complete VINTF manifest and matrix files.
+
+**Research question:** Can the existing VINTF parser support a deterministic HAL inventory diff while keeping formal compatibility claims separate?
+
+**Method:** Added `scripts/compare_vintf.py` and ten synthetic tests. Extended `parse_vintf` to retain HAL format, manifest/matrix root level, and exact/regex instance kind. The CLI accepts two VINTF XML files and returns a JSON set diff without printing their paths. Each input is limited to 16 MiB plus one byte. No runtime MLR-W09 XML or device was used.
+
+**Tools:** Python 3.14.4 standard library, Git 2.54.0 (Apple Git-157). A separate GPT-6-luna (max) agent reviewed the parser and comparator.
+
+**Observed:** All ten focused comparator tests and eight collector parser tests passed. The full `scripts` suite passed all 54 tests. `py_compile` exited 0. Tests cover order-independent tuple sets, additions/removals, HIDL/AIDL formats, matrix roots/levels, regex instances, Markdown rendering and escaping, invalid and oversized inputs, and CLI output-path privacy. Local documentation validation checked 112 Markdown files with no broken links; all 105 visible evidence-ID references resolve to 110 records; the privacy audit found no configured markers in 119 text files. See [E114](../evidence/2026-12-03-vintf-inventory-comparator.md).
+
+**Independent review:** The reviewer identified unsupported matrix roots/levels, missing HAL format in the comparison key, unreported regex-instance handling, deduplicated tuples, and unescaped dynamic text in Markdown inline code. The parser/comparator were updated to handle matrix roots, levels, format, and regex-instance kind; the Markdown renderer now escapes backticks and line breaks. Unique-tuple deduplication and remaining omitted XML semantics are stated explicitly. Follow-up review found no remaining actionable issues. No human validation was recorded.
+
+**Correction:** An early matrix fixture tried to read its temporary file after the directory had closed and returned `input_unreadable`. The fixture now reads the file inside the temporary-directory scope. The final focused and full test suites pass.
+
+**Limitations:** The tool compares unique normalized tuple sets. Use `checkvintf` to evaluate compatibility. It does not assemble fragments or evaluate optionality, transport, version ranges, kernel requirements, or other omitted XML semantics. The tracked checkout has no raw target XML, so the tool has not been applied to the exact MLR-W09 capture.
+
+**Next:** Use the tool with complete, provenance-recorded XML when available; use `checkvintf` for formal compatibility. Firmware inventory and vendor ELF dependency automation remain open pending exact inputs.
+
+# 2026-12-03: Entry 115: MLR-W09 public radio certification screen
+
+**Goal:** G012, identify exact-model peripheral components through public sources.
+
+**Research question:** Do public exact-model radio certification records identify the MLR-W09's fitted Wi-Fi module, chipset, or driver?
+
+**Method:** Screened public Wi-Fi Alliance, Anatel, Huawei, and NCC certificate sources. The browser tool could not open the Wi-Fi Alliance product-finder UI or Anatel Mosaico page, so first-party Wi-Fi Alliance API/certificate and Anatel open-data URLs were fetched directly over HTTPS with default TLS verification. The JSON, PDF, and ZIP/CSV were parsed in memory; no artifact was written to the repository or executed. No device query was used. Exact `GFCV150` searches on Huawei, Huawei Developer, and MLR-W09/MatePad Mini queries produced no primary source mapping the value to a chipset, module, or driver.
+
+**Tools:** Browser-backed web search/open (version not exposed); curl 8.7.1 with SecureTransport/LibreSSL 3.3.6; Python 3.14.4 standard library (`json`, `zipfile`, `csv`, `hashlib`); Apple Swift 6.4.2, Foundation URLSession, PDFKit and CryptoKit. Python `urllib` initially failed certificate verification because its trust store could not find the issuer; TLS checks were not disabled. The verified curl and Swift retrievals succeeded. No device commands ran.
+
+**Observed:** The Wi-Fi Alliance API returned one unique WFA139975 / MLR-W09 record. Its fields include `wifiHardware=PCIe`, `wifiFirmware=null`, EMUI, and 2.4/5 GHz bands. The linked three-page public certificate PDF names Wi-Fi Component Operating System `EMUI` and Wi-Fi Component Firmware `GFCV150`, but no chipset or module part number. The API `wifiFirmware` field and the PDF firmware field are different source fields; no equivalence is inferred. Two PDF retrievals returned different byte counts and SHA-256 digests, but both parsed to the same product and firmware fields; the reason for the difference is unknown.
+
+**Observed:** Anatel's official ZIP, last modified at 2026-12-03 10:35:59 UTC, contains a semicolon-delimited 21-column CSV. Its one exact MLR-W09 row records homologation `006632603257`, conformity certificate `NCC 29647/26`, category 2, and product type `Transceptor de Radiação Restrita`. The table contains no chip/module/driver field. The JSON response was 161,834 bytes (SHA-256 `d1c5dcd7ae09cf1e97bd16657ec07434fb5e8bde523331f016e988569eaeed99`). The Anatel ZIP was 8,057,795 bytes (SHA-256 `56bae3ffff56c5b128c3fbaed2f11f1c0c4899e36449f2307fcb85f4c5101374`); its CSV member was 53,865,874 bytes. The retrieved certificate responses were 80,523 bytes (SHA-256 `7024ab94b8305666b6590438109779721c70972e38486ec7f6fda47bc35595ed`) and 80,176 bytes (SHA-256 `07fc1f904d49bc0dbd0f94ae2ea40b29d6a4de17e66ac59f36ddf5478ad1d892`). `curl` data pipelines with `pipefail` exited 0; Swift returned HTTP 200 and exited 0. See [E115](../evidence/2026-12-03-mlr-w09-radio-certification-screen.md).
+
+**Independent review:** A separate GPT-6-luna (max) reviewer confirmed that `PCIe` and `GFCV150` do not identify a chipset/module and Anatel's row exposes only homologation metadata. The reviewer found no primary MLR-W09 mapping for `GFCV150`. No files were edited by the reviewer and no human validation was recorded.
+
+**Observed:** Exact searches for `NCC 29647/26` and MLR-W09 on the certificate issuer's public domain and for the certificate on official Brazilian government domains returned no indexed technical report. This does not establish that no public copy exists.
+
+**Inference:** The retrieved public product records do not identify the target's fitted Wi-Fi chipset, module, or driver. `PCIe` is not treated as evidence of the physical bus, and `GFCV150` is a certification firmware label rather than a demonstrated chip part number. E035 discarded its runtime driver/firmware values, so the certification value cannot be correlated to the running tablet.
+
+**Limitations:** The certification record's relationship to the owner's hardware revision is unknown. The underlying NCC conformity report and any non-public Anatel attachments were not retrieved or inspected; those may contain details absent from the public product listing. No new device read was attempted, and E047's denied WLAN `uevent` reads remain unrepeated.
+
+**Next:** Leave G012 unresolved unless the underlying conformity report becomes independently accessible or exact-model firmware/device-tree evidence becomes available. See [E115](../evidence/2026-12-03-mlr-w09-radio-certification-screen.md).
+
+# 2026-12-03: Entry 116: G008 Docker container metadata preflight
+
+**Goal:** G008, determine whether Docker retains metadata that can recover the original build input locations.
+
+**Research question:** Is there a surviving container based on E107's image whose mounts expose the original host source, compiler, and output paths?
+
+**Method:** Re-read E107 and queried Docker's image metadata and container list for the recorded image ID. No host directories or shell history were searched; no container was started or executed, and no build, download, or device query ran.
+
+**Tools:** Docker 29.10.1, build `c48360f`.
+
+**Observed:** The image remains available as `linux/amd64`. E107 records that the original container was run with `--rm` and removed. A current container-list query filtered by that image ID returned zero. Both read-only Docker commands exited 0. See [E116](../evidence/2026-12-03-g008-container-metadata-preflight.md).
+
+**Independent review:** A separate GPT-6-luna (max) reviewer confirmed that the zero-result filtered query and E107's `--rm` record support the bounded conclusion that no matching retained container exposes the original mount metadata. No private paths were disclosed; the reviewer made no edits.
+
+**Inference:** Docker no longer has a container object from which the original host mount paths can be read. This does not establish that the private input files are absent elsewhere.
+
+**Next:** If the preserved paths become available, verify the recorded source and Clang hashes, capture exact cross-tool and LZ4 hashes, and then build into a fresh output directory while keeping E107's candidate read-only.

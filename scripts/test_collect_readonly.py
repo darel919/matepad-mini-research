@@ -1,7 +1,7 @@
 import subprocess
 import unittest
 
-from collect_readonly import classify, parse_display, parse_input, parse_vintf, redact
+from collect_readonly import classify, markdown, parse_display, parse_input, parse_vintf, redact
 
 
 class CollectorParsingTests(unittest.TestCase):
@@ -59,12 +59,110 @@ add device 2: /dev/input/event2
         parsed = parse_vintf(xml)
 
         self.assertEqual(parsed["root_type"], "device")
+        self.assertEqual(parsed["root_tag"], "manifest")
         self.assertEqual(parsed["interfaces"], [{
             "package": "vendor.example.hardware.sample",
             "version": "1.2",
+            "format": "hidl",
             "interface": "ISample",
+            "instance_kind": "instance",
             "instance": "default",
         }])
+
+    def test_vintf_parser_preserves_aidl_interface_and_root_metadata(self):
+        xml = """<manifest xmlns="urn:android:vintf" version="1.0" type="device" target-level="4">
+  <hal format="aidl">
+    <name>android.hardware.example</name>
+    <version>1</version>
+    <interface>
+      <name>IExample</name>
+      <instance>default</instance>
+    </interface>
+  </hal>
+</manifest>"""
+
+        parsed = parse_vintf(xml)
+
+        self.assertEqual(parsed["root_type"], "device")
+        self.assertEqual(parsed["root_version"], "1.0")
+        self.assertEqual(parsed["target_level"], "4")
+        self.assertEqual(parsed["root_tag"], "manifest")
+        self.assertEqual(parsed["root_level"], "4")
+        self.assertEqual(parsed["interfaces"], [{
+            "package": "android.hardware.example",
+            "version": "1",
+            "format": "aidl",
+            "interface": "IExample",
+            "instance_kind": "instance",
+            "instance": "default",
+        }])
+
+    def test_vintf_markdown_includes_matrix_level_and_regex_instance_kind(self):
+        data = {
+            "evidence": "E000",
+            "capture_date": "2026-12-03",
+            "status": "complete",
+            "device": {},
+            "properties": {},
+            "display": {},
+            "input": {},
+            "vintf": [{
+                "path": "/system/etc/vintf/compatibility_matrix.xml",
+                "status": "parsed",
+                "root_tag": "compatibility-matrix",
+                "root_type": "framework",
+                "root_version": "1.0",
+                "target_level": "",
+                "root_level": "6",
+                "interfaces": [{
+                    "package": "android.hardware.example",
+                    "version": "1",
+                    "format": "aidl",
+                    "interface": "IExample",
+                    "instance_kind": "regex-instance",
+                    "instance": "default/.*",
+                }],
+            }],
+        }
+
+        output = markdown(data)
+
+        self.assertIn("Root: `compatibility-matrix` type `framework` version `1.0`, level `6`", output)
+        self.assertIn("`aidl` `IExample` regex-instance `default/.*`", output)
+
+    def test_vintf_markdown_keeps_untrusted_values_inside_inline_code(self):
+        data = {
+            "evidence": "E000",
+            "capture_date": "2026-12-03",
+            "status": "complete",
+            "device": {},
+            "properties": {},
+            "display": {},
+            "input": {},
+            "vintf": [{
+                "path": "/system/etc/vintf/manifest.xml",
+                "status": "parsed",
+                "root_tag": "manifest`|\n# injected",
+                "root_type": "device",
+                "root_version": "1.0",
+                "target_level": "4",
+                "root_level": "4",
+                "interfaces": [{
+                    "package": "android.hardware.example",
+                    "version": "1",
+                    "format": "aidl",
+                    "interface": "IExample",
+                    "instance_kind": "regex-instance",
+                    "instance": "default`|\n# injected",
+                }],
+            }],
+        }
+
+        output = markdown(data)
+
+        self.assertIn("Root: `manifest'| # injected`", output)
+        self.assertIn("regex-instance `default'| # injected`", output)
+        self.assertNotIn("\n# injected", output)
 
     def test_permission_denial_is_detected_even_with_zero_exit_code(self):
         result = subprocess.CompletedProcess(["adb"], 0, "Permission denied", "")

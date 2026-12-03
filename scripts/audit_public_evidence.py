@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 
-TEXT_SUFFIXES = {".md", ".tsv", ".csv"}
+TEXT_SUFFIXES = {".md", ".tsv", ".txt"}
 PRIVATE_DIRECTORIES = {"captures", "local", "private", "raw"}
 PRIVATE_SUFFIXES = {
     ".7z",
@@ -17,6 +17,14 @@ PRIVATE_SUFFIXES = {
     ".key",
     ".log",
     ".pem",
+    ".pcap",
+    ".pdf",
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".webp",
+    ".sqlite",
+    ".db",
     ".rar",
     ".tar",
     ".tar.gz",
@@ -26,7 +34,7 @@ PRIVATE_SUFFIXES = {
 MAC_ADDRESS = re.compile(r"(?<![0-9A-Fa-f])(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}(?![0-9A-Fa-f])")
 EMAIL_ADDRESS = re.compile(r"\b[\w.+-]+@[A-Za-z][\w.-]*\.[A-Za-z]{2,}\b")
 IDENTIFIER_FIELD = re.compile(
-    r"(?i)\b(?:serial(?:[_\s-]*(?:no|number))?|imei|imsi|account(?:[_\s-]*id)?|ssid|bssid)\s*(?:[:=]\s*|\t+)([^\s,;|]+)"
+    r"(?i)[\"']?\b(?:serial(?:[_\s-]*(?:no|number))?|imei|imsi|account(?:[_\s-]*id)?|ssid|bssid)[\"']?\s*(?:[:=]\s*|\t+)[\"']?([^\"'`\s,;|}]+)"
 )
 PERSONAL_PATH = re.compile(r"(?<![\w])/(?:Users|home)/[^/\s`'\"<>]+(?:/[^\s`'\"<>]*)?")
 PRIVATE_TEMP_PATH = re.compile(r"(?<![\w])/(?:private/)?(?:tmp|var/tmp)/[^\s`'\"<>]+")
@@ -37,8 +45,9 @@ TOKEN_PATTERNS = (
     re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
     re.compile(r"\bsk-[A-Za-z0-9]{20,}\b"),
     re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]{12,}"),
-    re.compile(r"(?i)\b(?:api[_ -]?key|access[_ -]?token|client[_ -]?secret|password)\s*[:=]\s*['\"]?([A-Za-z0-9._~+/=-]{16,})"),
+    re.compile(r"(?i)['\"]?\b(?:api[_ -]?key|access[_ -]?token|client[_ -]?secret|password)['\"]?\s*[:=]\s*['\"]?([A-Za-z0-9._~+/=-]{16,})"),
 )
+PASSWORD_FIELD = re.compile(r"(?i)['\"]?\bpassword['\"]?\s*[:=]\s*['\"]?([^\"'`\s,;|}]+)")
 PRIVATE_KEY = re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----")
 CREDENTIAL_URL = re.compile(r"\bhttps?://[^\s/:@]+:[^\s/@]+@", re.I)
 PLACEHOLDER = re.compile(r"(?i)^(?:\[redacted[^]]*\]|<redacted[^>]*>|redacted|omitted|unknown|none|n/?a|\$[A-Z_][A-Z0-9_]*|\{[A-Z_][A-Z0-9_]*\})$")
@@ -60,28 +69,27 @@ def public_paths(root):
     return sorted(set(paths))
 
 
-def artifact_findings(root):
+def artifact_findings(root, paths):
     text_files = []
     findings = set()
     reported_private_directories = set()
-    for path in public_paths(root):
-        relative = path.relative_to(root).as_posix()
-        parts = Path(relative).parts
+    for path in paths:
+        parts = path.relative_to(root).parts
         private_directory = next((part for part in parts if part.lower() in PRIVATE_DIRECTORIES), None)
         if private_directory:
             private_path = Path(*parts[:parts.index(private_directory) + 1]).as_posix()
             if private_path not in reported_private_directories:
-                findings.add((private_path, 0, "private_artifact_directory"))
+                findings.add((root / private_path, 0, "private_artifact_directory"))
                 reported_private_directories.add(private_path)
             continue
         if path.is_symlink():
-            findings.add((relative, 0, "symlink_in_public_evidence"))
+            findings.add((path, 0, "symlink_in_public_evidence"))
             continue
         if path.is_dir():
             continue
         name = path.name.lower()
         if name == ".env" or name.startswith(".env.") or any(name.endswith(suffix) for suffix in PRIVATE_SUFFIXES):
-            findings.add((relative, 0, "private_artifact_file"))
+            findings.add((path, 0, "private_artifact_file"))
             continue
         if path.suffix.lower() in TEXT_SUFFIXES:
             text_files.append(path)
@@ -113,6 +121,8 @@ def line_categories(line):
             categories.add("private_network_address")
     if any(pattern.search(line) for pattern in TOKEN_PATTERNS):
         categories.add("credential_or_token")
+    if any(not PLACEHOLDER.fullmatch(match.group(1)) for match in PASSWORD_FIELD.finditer(line)):
+        categories.add("credential_or_token")
     if PRIVATE_KEY.search(line):
         categories.add("private_key_material")
     if CREDENTIAL_URL.search(line):
@@ -124,13 +134,18 @@ def audit_public_evidence(root):
     root = root.resolve()
     if not root.is_dir():
         raise ValueError("repository root is not a directory")
-    text_files, findings = artifact_findings(root)
+    paths = public_paths(root)
+    text_files, findings = artifact_findings(root, paths)
+    path_ids = {path: index for index, path in enumerate(paths, 1)}
     for path in text_files:
-        relative = path.relative_to(root).as_posix()
         for line_number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             for category in line_categories(line):
-                findings.add((relative, line_number, category))
-    return len(text_files), sorted(findings)
+                findings.add((path, line_number, category))
+    safe_findings = sorted(
+        (f"public_item_{path_ids[path]:03d}", line_number, category)
+        for path, line_number, category in findings
+    )
+    return len(text_files), safe_findings
 
 
 def main(argv=None):

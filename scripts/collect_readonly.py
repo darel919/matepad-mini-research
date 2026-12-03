@@ -225,29 +225,45 @@ def child_text(element, name):
 
 def parse_vintf(xml_text):
     root = ET.fromstring(xml_text)
+    root_tag = root.tag.rsplit("}", 1)[-1]
+    root_level = root.attrib.get("target-level", "") if root_tag == "manifest" else root.attrib.get("level", "")
     interfaces = set()
     for hal in root.iter():
         if hal.tag.rsplit("}", 1)[-1] != "hal":
             continue
         package = child_text(hal, "name")
+        hal_format = redact(hal.attrib.get("format", ""))
         versions = [redact(child.text) for child in hal if child.tag.rsplit("}", 1)[-1] == "version" and child.text]
         for interface in hal:
             if interface.tag.rsplit("}", 1)[-1] != "interface":
                 continue
             name = child_text(interface, "name")
-            instances = [redact(child.text) for child in interface if child.tag.rsplit("}", 1)[-1] == "instance" and child.text]
-            for instance in instances or [""]:
-                interfaces.add((package, ",".join(versions), name, instance))
+            instances = [
+                (child.tag.rsplit("}", 1)[-1], redact(child.text))
+                for child in interface
+                if child.tag.rsplit("}", 1)[-1] in {"instance", "regex-instance"} and child.text
+            ]
+            for instance_kind, instance in instances or [("", "")]:
+                interfaces.add((package, ",".join(versions), hal_format, name, instance_kind, instance))
         for fqname in hal:
             if fqname.tag.rsplit("}", 1)[-1] == "fqname" and fqname.text:
-                interfaces.add((package, ",".join(versions), redact(fqname.text), ""))
+                interfaces.add((package, ",".join(versions), hal_format, redact(fqname.text), "fqname", ""))
     return {
+        "root_tag": redact(root_tag),
         "root_type": redact(root.attrib.get("type", "")),
         "root_version": redact(root.attrib.get("version", "")),
         "target_level": redact(root.attrib.get("target-level", "")),
+        "root_level": redact(root_level),
         "interfaces": [
-            {"package": package, "version": version, "interface": name, "instance": instance}
-            for package, version, name, instance in sorted(interfaces)
+            {
+                "package": package,
+                "version": version,
+                "format": hal_format,
+                "interface": name,
+                "instance_kind": instance_kind,
+                "instance": instance,
+            }
+            for package, version, hal_format, name, instance_kind, instance in sorted(interfaces)
         ],
     }
 
@@ -311,6 +327,9 @@ def markdown(data):
     def cell(value):
         return str(value).replace("|", "\\|").replace("`", "'").replace("\n", " ")
 
+    def inline(value):
+        return str(value).replace("`", "'").replace("\r", " ").replace("\n", " ")
+
     lines = [
         f"# {data['evidence']}: Read-only device collection",
         "",
@@ -346,9 +365,16 @@ def markdown(data):
             lines.append(f"Status: `{item['status']}`")
             lines.append("")
             continue
-        lines.append(f"Root: `{item['root_type']}` version `{item['root_version']}`, target level `{item['target_level']}`")
+        lines.append(
+            f"Root: `{inline(item['root_tag'])}` type `{inline(item['root_type'])}` "
+            f"version `{inline(item['root_version'])}`, level `{inline(item['root_level'])}`"
+        )
         for interface in item["interfaces"]:
-            lines.append(f"- `{interface['package']}` {interface['version']} `{interface['interface']}` `{interface['instance']}`")
+            lines.append(
+                f"- `{inline(interface['package'])}` {inline(interface['version'])} "
+                f"`{inline(interface['format'])}` `{inline(interface['interface'])}` "
+                f"{inline(interface['instance_kind'])} `{inline(interface['instance'])}`"
+            )
         lines.append("")
     if data.get("stopped_at"):
         lines.extend(["## Stop point", "", f"Collection stopped at `{cell(data['stopped_at'])}`. Raw error text was not retained.", ""])
