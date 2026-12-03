@@ -885,3 +885,829 @@ See [E014](../evidence/2026-12-02-mlr-w09-4.3.0.118/E014-runtime-vintf-hidl-list
 **Execution note:** The browser reader again failed to open pinned Gitiles file URLs; direct `curl` text retrieval succeeded and the decoded manifest hash matched E012. `checkvintf` remains absent from the current host PATH, and E018 records the more extensive host/device search and incomplete APEX access.
 
 **Next:** Keep the standard AOSP mismatch as an inference until the complete framework manifest and a formal checker result are available.
+
+# 2026-12-03 — Entry 044: Android 12 libvintf HIDL version matching
+
+**Research question:** Does the Android 12 VINTF checker treat the base GSI's `android.hidl.manager@1.2::IServiceManager/default` as satisfying E005's `@1.0` requirement?
+
+**Scope:** Read-only inspection of the Android 12 `platform/system/libvintf` source at the release branch head. Pinned the branch head and traced version comparison through matrix-instance, matrix-HAL, manifest and top-level compatibility-check code. No device command was run and no source copy was retained.
+
+**Tools:** curl 8.7.1, Gitiles `?format=TEXT`, `git ls-remote`, Python standard library, `base64`, `rg`, macOS 27.2.1. Collector: Codex agent (GPT-6). No separate human review was recorded.
+
+## Findings
+
+**External:** The Android 12 release branch head resolved to AOSP commit [`9a9b0fd271ed8f1da7c3612691c0d62ad6b3f1b4`](https://android.googlesource.com/platform/system/libvintf/+/9a9b0fd271ed8f1da7c3612691c0d62ad6b3f1b4/). `VersionRange::supportedBy` accepts a provided version with the same major and a minor version at least as high as the required minimum. `MatrixInstance::isSatisfiedBy` additionally compares package, interface and instance. `MatrixHal::isCompatible` uses this for matrix entries; `HalManifest::checkIncompatibleHals` checks manifest instances against mandatory matrix entries; `VintfObject::checkCompatibility` calls the framework-manifest/device-matrix direction. The pinned source links are listed in [docs/sources.md](../docs/sources.md).
+
+**Observed:** E005 requires `android.hidl.manager@1.0::IServiceManager/default`; E043 finds the exact package/interface/instance in the GSI base manifest at 1.2.
+
+**Inference:** The 1.2 declaration satisfies this individual 1.0 requirement under the pinned Android 12 libvintf semantics. The version difference is not a mismatch for this tuple. This resolves the version question left open by E043, but not the other four required tuples absent from that base manifest.
+
+**Unknown:** Whether other framework fragments provide the four absent tuples; compatibility of the complete GSI VINTF inputs; runtime compatibility or bootability.
+
+**Not tested:** `checkvintf`, full VINTF assembly, a GSI image, VTS/CTS, HAL startup or device changes.
+
+**Next:** Treat the manager requirement as satisfied under Android 12 semantics. Resolve the remaining entries only if complete candidate framework inputs or a concrete image become available.
+
+# 2026-12-03 — Entry 045: Extracted Huawei tree firmware-identifier search
+
+**Research question:** Does the extracted Huawei source tree identify the running MLR-W09 firmware sub-build `4.3.0.118(C301E3R1P2)`?
+
+**Scope:** Read-only ripgrep search for the exact firmware and region/build identifiers across the extracted tree's textual files, including hidden and ignored files. `.git` directories were excluded. No file contents were retained; no source or binary was executed.
+
+**Tools:** ripgrep 15.2.0, Python 3.14.4, macOS 27.2.1. Collector: Codex agent (GPT-6). No separate human review was recorded.
+
+## Findings
+
+**Observed:** See [E045](../evidence/2026-12-03-huawei-source-firmware-identifiers.md). Neither `4.3.0.118` nor `C301E3R1P2` matched a text file. Both searches returned exit status 1 with empty stderr.
+
+**Inference:** The extracted tree cannot be tied to the device's exact firmware sub-build through these textual identifiers. E003's shared kernel/platform markers and E019's model/major-OS portal listing remain candidate-family evidence only.
+
+**Unknown:** Whether the extracted tree is the E019 portal package, which source revision it contains, and whether it matches the device's September 2026 kernel build.
+
+**Not tested:** Binary metadata, source execution, compilation, packaging, archive contents or device changes.
+
+**Next:** Keep the exact source-to-firmware relationship unknown; continue using the extracted tree as a candidate platform-family source for offline comparisons.
+
+# 2026-12-03 — Entry 046: Wi-Fi service metadata extraction attempt
+
+**Research question:** Do the Wi-Fi driver, chipset or software-build fields in `dumpsys wifi` expose a reliable identifier for the running WLAN implementation?
+
+**Device/build:** MLR-W09 / HWMLR, firmware `4.3.0.118(C301E3R1P2)`. The host guard found exactly one ready ADB target and checked the expected model, device and firmware before each query.
+
+**Authorization and scope:** Owner-authorized ordinary read-only ADB. Queried `getprop` identity fields and `dumpsys wifi` twice, retaining only parser results for `DriverVersion`, `Chipsetinformation`, `currentSWbuild` and `previousSWbuild`. The raw dump, serial, MAC addresses, SSIDs, BSSIDs and network details were not printed or saved. No device state changed.
+
+**Tools:** ADB 1.0.41 / platform-tools 37.0.1-15733141, Python 3.14.4, macOS 27.2.1. Collector: Codex agent (GPT-6). No separate human review was recorded.
+
+## Findings
+
+**Observed:** Both guarded `dumpsys wifi` calls exited 0. The first key/value parser found no fields. A second label-aware parser found occurrences, but its candidate text did not yield trustworthy values: it captured label/separator context for two fields, while the other two candidates failed the strict character filter. The raw dump and captured stderr were discarded.
+
+**Inference:** No reliable driver, chipset or software-build identifier was obtained. This parser result does not show that the dump lacks those values; the field formatting or surrounding context is unresolved. E035's prior allowlisted scan likewise identified labels but retained no values.
+
+**Unknown:** Active Wi-Fi driver, chipset, driver version and whether those metadata fields contain a stable identifier.
+
+**Not tested:** Network connectivity, scans, association, traffic, MAC addresses, alternative privileges or device changes.
+
+**Next:** Do not repeat this dump query. Inspect an independent offline source for how these fields are populated before selecting any further read-only probe.
+
+# 2026-12-03 — Entry 047: WLAN device uevent screen
+
+**Research question:** Does ordinary sysfs `uevent` metadata identify the driver or hardware behind the MLR-W09 WLAN interfaces?
+
+**Device/build:** MLR-W09 / HWMLR, firmware `4.3.0.118(C301E3R1P2)`. The ADB guard found exactly one ready target and matched model, device and firmware.
+
+**Authorization and scope:** Owner-authorized ordinary read-only ADB. Listed `/sys/class/net`, filtered WLAN interface names in memory and attempted to read only each matching `/device/uevent` file. The collector retained counts, exit codes and stderr-presence flags only. Interface names, paths, MAC addresses, network data and raw errors were not retained. No elevated access or device change.
+
+**Tools:** ADB 1.0.41 / platform-tools 37.0.1-15733141, Python 3.14.4, macOS 27.2.1. Collector: Codex agent (GPT-6). No separate human review was recorded.
+
+## Findings
+
+**Observed:** See [E047](../evidence/2026-12-03-mlr-w09-4.3.0.118/E047-wlan-device-uevent.md). The network-class listing exited 0 and the filter found two WLAN interfaces. Both `uevent` reads exited 1 with stderr; the error text was discarded.
+
+**Inference:** The ordinary shell did not provide driver metadata through these paths. The result does not distinguish inaccessible files from missing paths.
+
+**Unknown:** Readability or existence of the interface `uevent` files; active driver and chipset.
+
+**Not tested:** Elevated access, alternate access paths, network operation or device changes.
+
+**Next:** Treat the denial as a limit; do not retry through elevated or alternate paths. Continue with offline source analysis.
+
+# 2026-12-03 — Entry 048: Huawei tree Wi-Fi dump-field search
+
+**Research question:** Does the extracted source tree contain the implementation behind the Wi-Fi driver/chipset/build labels seen in E035?
+
+**Scope:** Filename-only search across hidden and ignored text files in the extracted tree, excluding `.git` directories. Matching paths and counts only; no source lines copied and no code executed.
+
+**Tools:** ripgrep 15.2.0, Python 3.14.4, macOS 27.2.1. Collector: Codex agent (GPT-6). No separate human review was recorded.
+
+## Findings
+
+**Observed:** See [E048](../evidence/2026-12-03-huawei-wifi-dump-field-search.md). The literal `Chipsetinformation`, `currentSWbuild` and `previousSWbuild` searches returned no files. `DriverVersion` matched 24 text files, including generic Realtek staging-driver sources and bundled printing sources.
+
+**Inference:** The matches do not link a source implementation to the E035 dump fields or identify the active driver.
+
+**Unknown:** Which service supplies the dump fields; active Wi-Fi driver and chipset.
+
+**Not tested:** Source execution, build, additional device access or network operation.
+
+**Next:** Treat the Wi-Fi chipset and driver as unknown; continue offline research in other unresolved subsystems.
+
+# 2026-12-03: Entry 077: Android 12 Wi-Fi dump source screen
+
+**Research question:** Does Android 12 AOSP source explain the Wi-Fi driver/firmware and Huawei-labelled software-build fields seen in E035?
+
+**Scope:** Inspected the pinned Android 12 GSI Wi-Fi dump implementation and searched three pinned AOSP repositories for the exact Huawei field labels. No device query was repeated, following E046's instruction to inspect an independent source before considering another probe.
+
+**Tools:** Git 2.54.0, curl 8.7.1, Python 3.14.4, macOS 27.2.1. Collector: Codex agent (GPT-6). No separate human review was recorded.
+
+**External:** `WifiServiceImpl.dump` delegates to Wi-Fi subsystem dump methods. `WifiDiagnostics.dump` prints standard firmware and driver version fields, populated via `WifiNative.getFirmwareVersion()` and `getDriverVersion()`. See [E077](../evidence/2026-12-03-mlr-w09-4.3.0.118/E077-aosp-wifi-dump-source-screen.md).
+
+**Observed:** Exact searches for `Chipsetinformation`, `currentSWbuild` and `previousSWbuild` returned no matches in pinned `frameworks/opt/net/wifi`, `packages/modules/Wifi` and `frameworks/base` Android 12 GSI repositories. `DriverVersion` searches found generic source matches, not the tablet's active driver.
+
+**Inference:** AOSP explains its standard driver/firmware version fields but not the exact Huawei-labelled software-build names. The provider and values remain unknown.
+
+**Not tested:** Repeating `dumpsys wifi`, additional device paths, driver operation, scans, association, traffic or device changes.
+
+**Next:** Keep the WLAN driver/chipset unknown; do not repeat the Wi-Fi dump query without a newly identified, source-supported path.
+
+# 2026-12-03 — Entry 049: Android 12 GSI product VINTF screen
+
+**Research question:** Do the Android 12 AOSP ARM64 GSI product files directly add the four E005 tuples absent from E043's base framework manifest?
+
+**Scope:** Pinned `platform/build` Android 12 release head and inspected the `aosp_arm64` product declaration, its named product fragments and the GSI VNDK list. Searched product files for the four HAL package names. No build, VINTF assembly or device query was run.
+
+**Tools:** curl 8.7.1, Gitiles `?format=TEXT`, `git ls-remote`, Python 3.14.4, `base64`, `rg`, macOS 27.2.1. Collector: Codex agent (GPT-6). No separate human review was recorded.
+
+## Findings
+
+**External:** See [E049](../evidence/2026-12-03-android12-gsi-product-vintf-screen.md). The `aosp_arm64` product file labels its system image as a GSI and includes generic system, system_ext, product and emulator-vendor configurations. Its product notes warn that the configuration is emulator-oriented. The named updatable-APEX configuration explicitly adds the CTS shim package.
+
+**Observed:** The checked product files contain no direct HAL package reference for the four absent tuples. The only ConfigStore hits are `@1.0.so` and `@1.1.so` entries in `gsi/31.txt`, a VNDK library list. They are not manifest service declarations.
+
+**Inference:** The sampled product configuration does not directly supply the missing HAL instances. It does not resolve VINTF fragments brought by module dependencies, APEX contents or generated manifests.
+
+**Unknown:** Complete GSI product closure, final assembled manifest, formal checker result and runtime behavior.
+
+**Not tested:** Product build, VINTF assembly, `checkvintf`, VTS/CTS or device changes.
+
+**Next:** Keep the four entries unresolved until the complete candidate manifest inputs can be assembled or checked.
+
+# 2026-12-03 — Entry 050: Device-tree root metadata screen
+
+**Research question:** Do the live device-tree root properties expose a model or compatible string that maps to the known MLR-W09 and candidate-source labels?
+
+**Device/build:** MLR-W09 / HWMLR, firmware `4.3.0.118(C301E3R1P2)`. The ADB guard found exactly one ready target and matched model, device and firmware.
+
+**Authorization and scope:** Owner-authorized ordinary read-only ADB. Read `/sys/firmware/devicetree/base/model` and `/sys/firmware/devicetree/base/compatible`. The collector retained only byte lengths, printable-string counts and booleans for a fixed marker list; raw values, serial and unrelated properties were not retained. No device state changed.
+
+**Tools:** ADB 1.0.41 / platform-tools 37.0.1-15733141, Python 3.14.4, macOS 27.2.1. Collector: Codex agent (GPT-6). No separate human review was recorded.
+
+## Findings
+
+**Observed:** See [E050](../evidence/2026-12-03-mlr-w09-4.3.0.118/E050-devicetree-root-metadata.md). The `model` and `compatible` paths each exited 0 without stderr in both passes and returned one NUL-delimited item, with at least 95% ASCII-printable bytes. An initial value allowlist emitted no strings; the follow-up boolean check found none of the searched Huawei, HiSilicon, Kirin, MLR-W09, `charlotte`, `9010B` or `csv2` markers.
+
+**Inference:** These root properties do not directly match the labels already associated with the device and candidate source. The underlying strings were not retained, so no other model/DTS match was assessed.
+
+**Unknown:** Exact property values and board-specific device-tree source correspondence.
+
+**Not tested:** Other paths, raw device-tree capture, privileged access or device changes.
+
+**Next:** Keep the DTS match unknown; continue only with allowlisted metadata or offline source comparisons.
+
+# 2026-12-03 — Entry 051: Device-tree source string match
+
+**Research question:** Do the live device-tree root `model` or `compatible` strings occur literally in the extracted Huawei source tree's DTS/DTSI files?
+
+**Device/build:** MLR-W09 / HWMLR, firmware `4.3.0.118(C301E3R1P2)`. The ADB guard found exactly one ready target and matched model, device and firmware.
+
+**Authorization and scope:** Owner-authorized ordinary read-only ADB. Read the two device-tree root properties and compared their values in memory against every `.dts` and `.dtsi` file in the extracted tree. No property value, serial, raw output or source line was retained. No source or device state changed.
+
+**Tools:** ADB 1.0.41 / platform-tools 37.0.1-15733141, ripgrep 15.2.0, Python 3.14.4, macOS 27.2.1. Collector: Codex agent (GPT-6). No separate human review was recorded.
+
+## Findings
+
+**Observed:** See [E051](../evidence/2026-12-03-mlr-w09-4.3.0.118/E051-devicetree-source-string-match.md). Both guarded device-tree reads exited 0. Ripgrep listed 8,273 DTS/DTSI files; all were read without error. Neither live property string matched any file literally.
+
+**Inference:** The extracted tree has no literal source-string match for the live root properties in DTS/DTSI files. This does not rule out generated, preprocessed or differently encoded source.
+
+**Unknown:** Full source revision, generated device-tree inputs and any product overlay.
+
+**Not tested:** Binary DTB files, other source types, compilation or device changes.
+
+**Next:** Keep the exact DTS match unresolved unless a generated device tree or firmware-specific source input becomes available.
+
+# 2026-12-03 — Entry 052: Device-tree root source-like corpus match
+
+**Research question:** Do the live device-tree root `model` or `compatible` strings occur literally in source, configuration or documentation files in the extracted Huawei tree?
+
+**Device/build:** MLR-W09 / HWMLR, firmware `4.3.0.118(C301E3R1P2)`. The ADB guard found exactly one ready target and matched model, device and firmware.
+
+**Authorization and scope:** Owner-authorized ordinary read-only ADB. Read the two device-tree root properties and compared their NUL-delimited values in memory against a fixed source/configuration/documentation suffix and filename allowlist. The file listing excluded `.git` directories. Raw values, serial, output and source lines were not retained. No source or device state changed.
+
+**Tools:** ADB 1.0.41 / platform-tools 37.0.1-15733141, ripgrep 15.2.0, Python 3.14.4, macOS 27.2.1. Collector: Codex agent (GPT-6). No separate human review was recorded.
+
+## Findings
+
+**Observed:** See [E052](../evidence/2026-12-03-mlr-w09-4.3.0.118/E052-devicetree-source-like-corpus-match.md). Ripgrep listed 154,138 files; the collector scanned 132,407 source-like, configuration and documentation files. Both guarded device-tree reads succeeded, all selected files were read, and neither property string matched literally.
+
+**Inference:** The scanned text corpus does not provide a literal link from the live root properties to the extracted source tree. This remains a bounded negative result, not proof that the tree is unrelated.
+
+**Unknown:** Exact source revision; generated, preprocessed, encoded and omitted-file matches.
+
+**Not tested:** Binary DTBs, build outputs, compilation or device changes.
+
+**Collection note:** A separate `dumpsys media.camera` metadata collector was invoked during this pass, but its tool result was reported as truncated and its aggregate output could not be recovered. No camera result is recorded, and that query was not repeated.
+
+**Next:** Keep exact source correspondence unresolved; continue with offline source/build-input analysis rather than repeating the unavailable camera collection.
+
+# 2026-12-03 — Entry 053: Standalone device-tree artifact screen
+
+**Research question:** Does the extracted Huawei source tree contain an obvious standalone compiled device tree that could be compared with the live MLR-W09 root properties?
+
+**Scope:** Offline and read-only. Listed files outside `.git`, checked known DTB/DTBO/FIT suffixes and read the first four bytes of each listed file. No file was executed or modified.
+
+**Tools:** ripgrep 15.2.0, Python 3.14.4, macOS 27.2.1. Collector: Codex agent (GPT-6). No separate human review was recorded.
+
+## Findings
+
+**Observed:** See [E053](../evidence/2026-12-03-mlr-w09-4.3.0.118/E053-standalone-devicetree-artifact-screen.md). The listing contained 154,138 files. There were no checked DTB/DTBO/FIT suffixes and no file beginning with standard FDT magic; all header reads succeeded.
+
+**Inference:** The extracted tree does not contain an obvious standalone, uncompressed FDT artifact at a file's start. This does not rule out embedded, compressed or generated device trees.
+
+**Unknown:** Whether Huawei's build generates a DTB absent from the extracted tree or stores one inside another artifact.
+
+**Not tested:** Decompression, archive extraction, full binary scans, builds or device changes.
+
+**Next:** Treat exact board/source correspondence as unresolved; further progress requires a matching generated/firmware artifact or a model-specific source package identity.
+
+# 2026-12-03 — Entry 054: Android 12 GSI allocator VINTF fragment
+
+**Research question:** Does the pinned Android 12 ARM64 GSI product select a module whose manifest fragment supplies one tuple absent from E043's base manifest?
+
+**Scope:** Read-only inspection of pinned AOSP `platform/build` and `platform/system/libhidl` files plus AOSP VINTF documentation. Traced the product inheritance and inspected the allocator service's module declaration and fragment. No product build, VINTF assembly, compatibility check or device query was run.
+
+**Tools:** curl 8.7.1, Gitiles `?format=TEXT`, Python 3.14.4, `base64`, `rg`, macOS 27.2.1. Collector: Codex agent (GPT-6). No separate human review was recorded.
+
+## Findings
+
+**External:** See [E054](../evidence/2026-12-03-android12-gsi-allocator-vintf-fragment.md). At the pinned Android 12 commits, `aosp_arm64.mk` inherits `generic_system.mk`, which inherits `handheld_system.mk`; this inherits `media_system.mk`, which inherits `base_system.mk`. The latter selects `android.hidl.allocator@1.0-service`. The pinned `system/libhidl` module attaches a framework VINTF fragment declaring `android.hidl.allocator@1.0::IAllocator/ashmem`. AOSP documentation states module-associated VINTF fragments are added at build time.
+
+**Inference:** The product inputs select a service module with the exact tuple required by E005, making it a source-level candidate eighth tuple beyond E043's seven entries in the base manifest. The final assembled GSI manifest remains unverified. E049's earlier bounded product-file search did not follow this inheritance chain.
+
+**Unknown:** Whether the complete build retains and assembles the fragment; the other three E043 base-manifest omissions; formal VINTF compatibility and runtime behavior.
+
+**Not tested:** Product build, `assemble_vintf`, `checkvintf`, VTS/CTS, bootability or device changes.
+
+**Collection note:** A separate attempt to fetch all 96 `target/product/*.mk` files had 87 retrieval errors. A shell loop also used zsh's special `path` variable, replacing `PATH` and causing its six fetch commands to fail with command-not-found errors. Both outputs were discarded and contribute no finding about the other three tuples.
+
+**Next:** Keep full GSI compatibility unresolved until the product is built or a complete assembled manifest is available for a formal check.
+
+# 2026-12-03 — Entry 055: Device-tree panel compatible listing attempt
+
+**Research question:** Can ordinary read-only ADB enumerate live device-tree `compatible` properties and compare them in memory with the supplied source tree's panel driver table?
+
+**Device/build:** MLR-W09 / HWMLR, firmware `4.3.0.118(C301E3R1P2)`. The collector's identity guard matched the model, device and firmware and found exactly one ready target.
+
+**Authorization and scope:** Owner-authorized ordinary read-only ADB. Listed paths named `compatible` under `/sys/firmware/devicetree/base`; the intended in-memory value comparison did not run. No property values or raw output were retained. No alternate path, privilege or state-changing action was used.
+
+**Tools:** ADB/platform-tools version was not captured for this attempt. Collector: Codex agent (GPT-6). No separate human review was recorded.
+
+**Observed:** See [E055](../evidence/2026-12-03-mlr-w09-4.3.0.118/E055-devicetree-panel-compatible-listing.md). The supplied candidate `panel_drv.c` has 14 non-fake panel match entries. The guarded listing command exited 1 with stderr; the retained sanitized result is `devicetree_list_exit=1 stderr_present=True`. The stderr text was discarded, so its cause is unknown. No live compatible value was read.
+
+**Inference:** This attempt provides no live panel match. It does not change the conclusion in E017 that the panel part number remains unknown.
+
+**Not tested:** Property reads, a repeated or alternate-path probe, privileged access, panel-status operations or device changes.
+
+**Next:** Do not retry this device-tree enumeration without a new, specific owner-approved probe. Continue offline compatibility analysis.
+
+# 2026-12-03 — Entry 056: Android 12 framework HAL source screen
+
+**Research question:** Do targeted AOSP modules or the supplied Huawei source text identify implementations for E005's remaining framework-side HAL tuples?
+
+**Scope:** Inspected the pinned Android 12 ConfigStore 1.1 default module and `frameworks/native/services/gpuservice`. Searched the owner-supplied extracted Huawei tree for the exact GPU common, ConfigStore and Huawei AI interface tokens. No product build, full source closure, VINTF assembly, compatibility check or device query was run.
+
+**Tools:** See [E056](../evidence/2026-12-03-android12-gsi-framework-hal-source-screen.md). AOSP heads were pinned with `git ls-remote`; source was retrieved through Gitiles. Collector: Codex agent (GPT-6). No separate human review was recorded.
+
+**External:** The standard Android 12 ConfigStore service module is explicitly installed as a vendor module and launches from `/vendor/bin/hw`; its inspected module definition does not declare a VINTF fragment. Gitiles found no `IGpuCommon` text in 11 pinned AOSP Android 12 repositories. The pinned `frameworks/native/services` listing contains `gpuservice/` and no `gpucommon/` directory; its GPU service is Binder `gpu`, not the required HIDL `IGpuCommon/gpucommon` tuple.
+
+**Observed:** Literal searches of the supplied Huawei tree found no searchable text file containing `android.frameworks.gpucommon`, `IGpuCommon`, `ISurfaceFlingerConfigs` or `IAiEngineService`. The only `hiaiserver` hit was in an NPU driver comment about server shared state.
+
+**Inference:** These selected source files do not resolve the remaining E005 tuples. This is a bounded source screen, not proof that no other AOSP module, generated manifest, APEX or prebuilt contributes them.
+
+**Unknown:** The complete GSI framework manifest, remaining tuple providers, formal VINTF result and runtime compatibility.
+
+**Not tested:** Full source closure, product build, manifest assembly, `checkvintf`, VTS/CTS or device changes.
+
+**Collection note:** A presumed ConfigStore `Android.bp` path returned HTTP 404; the pinned directory listing showed `Android.mk` instead. The browser reader could not open the Gitiles sources, so direct pinned Gitiles retrieval was used. Neither failure contributes a source-negative finding.
+
+**Next:** A final source-only answer requires the full selected Android 12 product closure or an assembled framework manifest. Until then, retain the unresolved tuples as unknown and do not claim a compatibility result.
+
+# 2026-12-03 — Entry 057: Android 12 `gsi_arm64` product closure
+
+**Research question:** Does the Android 12 GSI compliance target select the allocator module with the framework fragment matching one tuple absent from E043's base manifest?
+
+**Target context:** AOSP identifies `gsi_arm64` for Android 12 compliance tests on devices launched with Android 12 and keeps `aosp_arm64` for app developers. The MLR-W09's original launch OS is not established here. E049 and E054 covered `aosp_arm64`; E057 traces `gsi_arm64` directly.
+
+**Scope:** Pinned `android12-gsi` product files from `device/generic/common` and `platform/build`, the allocator service module and fragment from `platform/system/libhidl`, plus exact-symbol searches across 11 pinned Android 12 GSI repositories. No image was downloaded or built. No device command ran.
+
+**Tools:** Gitiles, `git ls-remote`, curl 8.7.1, Python 3.14.4, macOS 27.2.1. Collector: Codex agent (GPT-6). No separate human review was recorded.
+
+**External:** See [E057](../evidence/2026-12-03-android12-gsi-arm64-product-closure.md). `gsi_arm64.mk` inherits `generic_system.mk`; the chain continues through `handheld_system.mk` and `media_system.mk` to `base_system.mk`, which selects `android.hidl.allocator@1.0-service`. The module at the pinned Android 12 GSI `system/libhidl` commit declares a framework fragment for `IAllocator/ashmem`.
+
+**Observed:** The mapped recursive product screen fetched 24 makefiles with zero fetch/decode errors; among the searched missing tuple tokens, only the allocator service module appeared. Eleven external/vendor/WebView inheritance paths were not fetched. Gitiles searches for `IGpuCommon` and `IAiEngineService` returned no matches across 11 pinned Android 12 GSI repositories. The ConfigStore 1.1 default module installs as a vendor service and has no module-provided framework fragment.
+
+**Inference:** The compliance GSI product inputs select a module with the exact allocator framework fragment, making it a source-level candidate eighth tuple beyond E043's seven base-manifest entries. The remaining three E005 tuples and the assembled manifest remain unresolved.
+
+**Collection note:** The first recursive collector mishandled a nested make variable and attempted one invalid source path. A corrected parser fetched 24 mapped files without errors; the invalid request contributes no finding.
+
+**Unknown:** Final manifest assembly, complete module closure, formal `checkvintf` result, runtime behavior and whether the compliance target applies based on the tablet's launch OS.
+
+**Not tested:** Product build, GSI download, manifest assembly, `checkvintf`, VTS/CTS, bootability or device changes.
+
+**Next:** Keep the compatibility result unresolved until a complete `gsi_arm64` assembled framework manifest is available for a formal check.
+
+# 2026-12-03 — Entry 058: Android 12 GSI CI target availability
+
+**Research question:** Does the public Android 12 GSI CI branch status list the signed `gsi_arm64-user` compliance build with an assembled image or manifest?
+
+**Scope:** Read-only GET requests to the branch's `last-build-id` and `status.json` endpoints. No artifact download, build, device query or CI access restriction bypass was attempted.
+
+**Tools:** curl 8.7.1, Python 3.14.4, browser-backed page review, macOS 27.2.1. The two branch metadata requests returned HTTP 200 and exit status 0; the later grid request failed with `URLError` before an HTTP response. Collector: Codex agent (GPT-6). No separate human review was recorded.
+
+**External:** AOSP's GSI guidance identifies the signed `gsi_$arch-user` as the compliance target for Android 12 launches. It also lists `gsi_arm64-userdebug` as a separate build variant/example. AOSP's dashboard guide describes build artifact pages and says a gray, slashed target is unavailable because it is not scheduled or enabled.
+
+**Observed:** See [E058](../evidence/2026-12-03-android12-gsi-ci-target-availability.md). The branch endpoint returned last build ID `17038929`; its status JSON listed eight targets, including `aosp_arm64-userdebug` and `gsi_car_arm64-userdebug`, but neither `gsi_arm64-user` nor `gsi_arm64-userdebug`. Earlier guessed metadata/artifact paths returned 401/404; a guessed `list.json` route returned viewer HTML. Those probes add no artifact-absence finding.
+
+**Inference:** The checked status snapshot does not list a last-known-good signed compliance GSI target. It does not rule out artifacts through another route, older builds or source builds.
+
+**Unknown:** Whether a signed `gsi_arm64-user` image or complete assembled manifest is available through an older or separate artifact route.
+
+**Not tested:** Artifact download, product build, manifest assembly, `checkvintf`, VTS/CTS or device changes.
+
+**Collection note:** The documented [CI grid URL](https://ci.android.com/builds/branches/aosp-android12-gsi/grid) opened as a client-rendered page with no target data exposed by the available reader. A direct Python `urllib` GET to that clean URL failed with `URLError` before an HTTP status was returned. This adds no artifact-availability finding.
+
+**Search note:** Browser-backed searches restricted to `ci.android.com` for `gsi_arm64-user` and `aosp-android12-gsi` returned no indexed results. The exact queries and limits are recorded in [E058](../evidence/2026-12-03-android12-gsi-ci-target-availability.md); the search index does not establish artifact absence.
+
+**Next:** Keep the final framework manifest and compatibility result unresolved until a complete manifest or built product becomes available.
+
+# 2026-12-03 — Entry 059: Huawei unlock-code service status
+
+**Research question:** Does recent official Huawei support content identify an authorized bootloader unlock-code service for the MLR-W09?
+
+**Scope:** Read-only searches of Huawei's official consumer support domain and review of the returned support pages. No Huawei contact was sent. No ADB/HDC command or device state change was performed.
+
+**Tools:** Browser-backed web search and page review, accessed 2026-12-03. Collector: Codex agent (GPT-6). No separate human review was recorded.
+
+**External:** See [E059](../evidence/2026-12-03-huawei-unlock-service-policy.md). A 2023 Huawei Service reply on the official Huawei Community says the manufacturer no longer generates unlock codes and ended the application service in 2018. The reply is general and does not name MLR-W09.
+
+**Observed:** Searches for MLR-W09 bootloader unlock and restoration instructions found no model-specific Huawei page. The current global product support page lists MLR-W09 but does not show a model-specific restore procedure; see E038.
+
+**Inference:** The reviewed official sources provide no owner-authorized, model-specific unlock path. The general customer-service statement does not rule out a separate authorized service exception for the MLR-W09 or its region.
+
+**Unknown:** Model- or region-specific service exceptions and restoration support for firmware `4.3.0.118(C301E3R1P2)`.
+
+**Not tested:** Contacting Huawei, entering fastboot or recovery, unlocking, restoration, or any device state change.
+
+**Next:** Keep boot authorization blocked until Huawei or an authorized service provider confirms a model-specific path and verified recovery plan.
+
+# 2026-12-03 — Entry 060: Android 12 GSI external product includes
+
+**Research question:** What are E057's eleven optional product includes outside its three mapped AOSP trees, and do they add a searched E005 framework HAL tuple?
+
+**Scope:** Reconstructed reachable product include lines at E057's pinned commits, inspected eight optional font/hyphenation makefiles and checked project entries in the pinned Android 12 GSI default manifest. No build, image download, VINTF assembly or device query was run.
+
+**Tools:** `git ls-remote`, curl 8.7.1, Python 3.14.4, Gitiles `?format=TEXT`, macOS 27.2.1. Collector: Codex agent (GPT-6). No separate human review was recorded.
+
+**Observed:** See [E060](../evidence/2026-12-03-android12-gsi-external-product-includes.md). Eight optional external paths are public font or hyphenation projects. Their makefiles contain package-list entries for those resources and no searched E005 token or VINTF marker. Three paths are `frameworks/webview/chromium/chromium.mk`, `vendor/google/products/cfi-vendor.mk` and `vendor/google/security/adb/vendor_key.mk`; none has a project entry at that path in the pinned default.xml. That file instead lists `external/chromium-webview` and contains no `<include>` elements.
+
+**Collection note:** A separate repeat of the mapped closure received HTTP 429 for `platform/build/target/product/cfi-common.mk`. That request contributes no finding. E057 records an earlier successful retrieval of 24 mapped product makefiles.
+
+**Collection note:** The pinned `platform/manifest` `default.xml` was fetched from Gitiles with HTTP 200, decoded and parsed in memory. The XML parser found no `<include>` elements, so no separate manifests are imported by that root file.
+
+**Search note:** AOSP-domain index searches for the WebView makefile returned product call sites but no direct source for `frameworks/webview/chromium/chromium.mk`. The exact queries and search limitations are recorded in [E060](../evidence/2026-12-03-android12-gsi-external-product-includes.md); this adds no conclusion about local/vendor overlays.
+
+**Inference:** The eight inspected public package makefiles do not supply the searched missing E005 tuples. The three paths absent from the default manifest remain unknown for any local/vendor overlay. The complete final manifest is still unavailable.
+
+**Unknown:** Any extra local manifest or vendor tree; final framework-manifest composition; formal VINTF compatibility.
+
+**Not tested:** Full source sync, product build, image retrieval, manifest assembly, `checkvintf`, VTS/CTS or device changes.
+
+**Next:** Keep VINTF compatibility unresolved until a complete manifest or source-built product is available.
+
+# 2026-12-03 — Entry 061: MLR-W09 first API level
+
+**Research question:** Does the connected MLR-W09 report its first API level so the Android compliance GSI profile can be selected from device evidence?
+
+**Target:** The sole ready ADB target matched `ro.product.model` containing `MLR-W09` and `ro.product.device=HWMLR`. Its serial was not retained; correlation to the E001 physical unit is unknown.
+
+**Authorization and scope:** Owner-authorized ordinary read-only ADB. The collector checked the ready-target count and model/device properties before reading a fixed list of build properties. It did not run `adb root`, a shell with elevated privileges, or any state-changing command. The raw display ID and serial were not retained.
+
+**Tools:** ADB 1.0.41 / platform-tools 37.0.1-15733141, Python 3.14.4, macOS 27.2.1. Collector: Codex agent (GPT-6). No separate human review was recorded.
+
+**Observed:** The first guard expected `ro.build.version.incremental` to equal E001's consumer-facing firmware string and stopped before the API query. That was an invalid equivalence assumption: the property format is `104.3.0.118C301`, not `4.3.0.118(C301E3R1P2)`, and does not by itself establish a firmware change. The corrected guard matched the model/device and returned `ro.product.first_api_level=31`, `ro.build.version.sdk=31`, `ro.build.version.release=12`, empty `ro.board.first_api_level`, and `ro.build.version.emui=EmotionUI_15.0.0`. A follow-up in-memory check found the full E001 firmware label and sub-build token in `ro.build.display.id`; only match flags and length were retained. See [E061](../evidence/2026-12-03-mlr-w09-launch-api-level.md).
+
+**Observed (source follow-up):** Ripgrep found one property-name reference in the extracted Huawei tree, a generic getter in `external/autotest/server/hosts/cros_host.py:1571`; it found no `ro.product.first_api_level=` assignment and no `=31` setting. This does not independently confirm or contradict the live property.
+
+**External:** AOSP CTS guidance defines `ro.product.first_api_level` as the product's first commercial-launch API level. API 31 maps to Android 12, and the AOSP compliance table selects the Android 12 `gsi_$arch` target. The separate board property describes SoC/vendor-image API history. Sources are listed in [docs/sources.md](../docs/sources.md).
+
+**Inference:** The connected MLR-W09 reports a first API level consistent with an Android 12 commercial launch; `gsi_arm64` is therefore the appropriate AOSP compliance-profile candidate for source analysis. This does not verify the Huawei property against an independent launch record or prove GSI compatibility.
+
+**Unknown:** Exact physical-unit correlation with E001; whether the display ID is identical to the value presented in Settings; independent launch-history confirmation; complete GSI VINTF composition and compatibility.
+
+**Not tested:** Build, VINTF assembly, `checkvintf`, VTS/CTS, bootability or device changes.
+
+**Next:** Use the Android 12 `gsi_arm64` product closure for further offline analysis while keeping final manifest and hardware compatibility unresolved.
+
+# 2026-12-03 — Entry 062: Extracted Huawei source Git metadata
+
+**Research question:** Does the extracted Huawei source tree retain Git metadata that identifies its exact source revision?
+
+**Scope:** Read-only search for `.git` entries beneath the owner-supplied extracted tree. No source files were read or modified.
+
+**Tools:** macOS `find`, Python 3.14.4, macOS 27.2.1. Collector: Codex agent (GPT-6). No separate human review was recorded.
+
+**Observed:** A Python subprocess invoked macOS `find` with the extracted tree as its search path and `-name .git -prune -print`. It exited 0; the retained result was `git_metadata_entries=0`. See [E062](../evidence/2026-12-03-huawei-source-git-metadata.md).
+
+**Inference:** No Git commit ID can be recovered from a `.git` entry inside this tree. This does not rule out version strings or provenance in other package files.
+
+**Unknown:** Exact source commit, branch, portal package identity and source-to-firmware match.
+
+**Not tested:** Other version-control metadata names, source contents, archive checksum or external provenance.
+
+**Next:** Keep the exact source revision unknown; do not assign a guessed commit to the local tree.
+
+# 2026-12-03 — Entry 063: VINTF device-matrix direction
+
+**Research question:** Does E005's `type="device"` compatibility matrix constrain the framework manifest, as assumed by the E043 GSI tuple comparison?
+
+**Scope:** Cross-checked the captured matrix type against AOSP VINTF documentation and Android 12 `libvintf` source pinned in E043. No device query, product build, manifest assembly or compatibility check was run.
+
+**Tools:** Browser-backed AOSP documentation review, curl 8.7.1, Python 3.14.4, macOS 27.2.1. Collector: Codex agent (GPT-6). No separate human review was recorded.
+
+**Observed:** E005 records `/vendor/etc/vintf/compatibility_matrix.xml` with root type `device`. AOSP documentation defines the device compatibility matrix as vendor requirements of the framework and pairs it with the framework manifest. The Android 12 `libvintf` implementation rejects same-type comparisons and calls `getFrameworkHalManifest()->checkCompatibility(*getDeviceCompatibilityMatrix())`. See [E063](../evidence/2026-12-03-vintf-device-matrix-direction.md).
+
+**Inference:** E043 compares the GSI framework base manifest with the MLR-W09 device compatibility matrix in the correct direction. Its tuple screen is still partial and is not a compatibility verdict.
+
+**Unknown:** Whether the complete assembled GSI framework manifest meets all 11 requirements or passes `checkvintf`.
+
+**Not tested:** Build, manifest assembly, `checkvintf`, VTS/CTS, runtime behavior or device changes.
+
+**Next:** Continue offline product-source closure only where a bounded source input can resolve a specific remaining tuple; keep full compatibility unknown without complete inputs.
+
+# 2026-12-03 — Entry 064: Optional WebView product include source ref
+
+**Research question:** Is there a public Android 12 branch ref for the optional `frameworks/webview/chromium/chromium.mk` product include outside the pinned GSI manifest?
+
+**Scope:** Queried public Git refs for `platform/frameworks/webview`; no repository checkout or source file was downloaded.
+
+**Tools:** Git 2.54.0 (Apple Git-157), macOS 27.2.1. Collector: Codex agent (GPT-6). No separate human review was recorded.
+
+**Observed:** `git ls-remote https://android.googlesource.com/platform/frameworks/webview 'refs/heads/android12*'` exited 0 and returned no branch refs. See the follow-up in [E060](../evidence/2026-12-03-android12-gsi-external-product-includes.md).
+
+**Inference:** The public repository does not expose a matching Android 12 branch ref through this query, so this check provides no branch-pinned source for the optional include.
+
+**Unknown:** Whether the include exists at another commit or is supplied by a local manifest or vendor overlay.
+
+**Not tested:** Other branch naming patterns, tags, arbitrary commits, local manifests, vendor overlays, source content or product build.
+
+**Next:** Leave this optional path unresolved unless a pinned source revision or local overlay becomes available.
+
+# 2026-12-03 — Entry 065: Android 12 app-testing GSI archive
+
+**Research question:** Does the official Android 12 GSI release page provide the signed `gsi_arm64-user` compliance image or a separate app-testing build?
+
+**Scope:** Fetched the official release page, checked the linked archive metadata and retrieved only the final 65,557 bytes of its ZIP directory. The full archive and image were not downloaded.
+
+**Tools:** curl 8.7.1, Python 3.14.4 standard-library HTML/ZIP parsers, macOS 27.2.1. Collector: Codex agent (GPT-6). No separate human review was recorded.
+
+**Observed:** The Android 12 release page publishes `aosp_arm64-exp-SQ3A.220705.003.A1-8672226-6554a6c4.zip` and SHA-256 `6554a6c462618c770648ff210500f50e48e735bdcbec57f809d95a40559f5580`. HEAD returned HTTP 200 and 776,920,909 bytes. The bounded HTTP Range request returned 206 and the expected 65,557 bytes. Its ZIP directory contains `system.img` and `vbmeta.img` only. See [E065](../evidence/2026-12-03-android12-aosp-arm64-release-archive.md).
+
+**External:** AOSP guidance identifies signed `gsi_arm64-user` as the Android 12 compliance target and `aosp_arm64` as an app-developer target.
+
+**Inference:** The available `aosp_arm64-exp` archive does not establish availability of the signed compliance target. It has no separate manifest sidecar; the system image was not downloaded or inspected.
+
+**Unknown:** Signed compliance-image availability through another route or older build; built framework manifest contents for `aosp_arm64-exp`; whether those contents match the separate `gsi_arm64` product.
+
+**Not tested:** Full archive download, image extraction, manifest parsing, `checkvintf`, VTS/CTS or device changes.
+
+**Next:** Keep the signed target and complete framework-manifest composition unknown unless an exact compliance artifact or a complete source-built product becomes available.
+
+# 2026-12-03 — Entry 066: Android 12 compliance target CI routes
+
+**Research question:** Does the branch's recorded Android 12 GSI build expose a public artifact listing or image for the exact signed `gsi_arm64-user` target?
+
+**Scope:** Sent metadata-only HEAD requests for four named artifact routes under build `17038929`. No response bodies or image files were downloaded.
+
+**Tools:** curl 8.7.1, Python 3.14.4, macOS 27.2.1. Collector: Codex agent (GPT-6). No separate human review was recorded.
+
+**Observed:** `list.json`, `system.img`, `target_files.zip` and `manifest.xml` under `https://ci.android.com/builds/submitted/17038929/gsi_arm64-user/latest/` each returned HTTP 404 with `text/html` and exit status 0. A fresh GET confirmed `last_build_id=17038929` and the same eight status entries, with neither `gsi_arm64-user` nor `gsi_arm64-userdebug`. The first local parser expected a list at the JSON root; after checking the schema and switching to its `targets` list, the corrected parser returned eight entries. No finding relied on the initial parser output. See the exact-target and revalidation follow-ups in [E058](../evidence/2026-12-03-android12-gsi-ci-target-availability.md).
+
+**Inference:** These four routes do not expose the target's artifact listing or those named files for this build ID.
+
+**Unknown:** Whether the signed target exists at a different artifact path or older build; final framework-manifest composition and formal VINTF compatibility.
+
+**Not tested:** Other routes, historical build IDs, artifact downloads, VINTF assembly, `checkvintf`, VTS/CTS or device changes.
+
+**Next:** Keep exact compliance-artifact availability unknown unless another verifiable official listing or source-built product becomes available.
+
+# 2026-12-03 — Entry 067: Android 12 GSI branch-grid response
+
+**Research question:** Does the public Android 12 GSI branch grid expose historical target/build data after the status and named artifact routes fail to identify the signed target?
+
+**Scope:** Retrieved the official branch-grid page with curl and inspected its HTML and referenced client script as data. The client script was not executed; no backend API or artifact route beyond E058's named checks was called.
+
+**Tools:** curl 8.7.1, Python 3.14.4 HTML parser, macOS 27.2.1. Collector: Codex agent (GPT-6). No separate human review was recorded.
+
+**Observed:** The page returned HTTP 200, `text/html`, 4,036 bytes, title `Branch Grid`. The HTML had no `gsi_arm64-user`, `gsi_arm64-userdebug`, `17038929` or `status.json` text. Its custom page elements had no embedded text. The referenced static client script contains build-list API route names, but the API was not called. See the branch-grid follow-up in [E058](../evidence/2026-12-03-android12-gsi-ci-target-availability.md).
+
+**Inference:** The HTML response itself contains no historical target/build data and cannot resolve older artifact availability.
+
+**Unknown:** Whether the client API returns historical target data or exposes older signed compliance artifacts.
+
+**Not tested:** API calls, authorization behavior, other build IDs, image downloads, VINTF assembly, `checkvintf`, VTS/CTS or device changes.
+
+**Next:** Keep the historical signed-target artifact question unresolved; no evidence supports claiming global artifact absence.
+
+# 2026-12-03 — Entry 068: Anonymous CI build-list API request
+
+**Research question:** Can the public Android 12 GSI branch grid's build-ID list be read anonymously through the route referenced by its client script?
+
+**Scope:** Inspected the served client script as text and sent one credential-free POST to its same-origin build-ID list path. The request contained only the branch name. No cookies, authorization header, API key, alternate host or retry was used.
+
+**Tools:** curl 8.7.1, Python 3.14.4, macOS 27.2.1. Collector: Codex agent (GPT-6). No separate human review was recorded.
+
+**Observed:** The client script calls `POST /api/buildids/list` with a serialized request whose branch field is 1. Its resolver leaves relative paths same-origin on public `ci.android.com`; only corporate hosts use a backend prefix. The credential-free request to `https://ci.android.com/api/buildids/list` returned HTTP 404 with `text/html`, 255 response bytes and curl exit status 0. See the anonymous API follow-up in [E058](../evidence/2026-12-03-android12-gsi-ci-target-availability.md).
+
+**Inference:** This request did not retrieve build history. The 404 confirms the exact client path's response on the public host, but not that no history API or older artifact exists elsewhere.
+
+**Unknown:** Whether the client uses a different base path or requires an authentication flow, and whether any older signed compliance build exists.
+
+**Not tested:** Authenticated requests, embedded API credentials, alternate hosts or paths, other build IDs, artifact download, VINTF assembly or device changes.
+
+**Next:** Do not use credentials or guess alternate API routes; keep historical compliance-artifact availability unknown until a verifiable public listing or exact artifact is found.
+
+# 2026-12-03: Entry 069: Current host AOSP build feasibility
+
+**Research question:** Can the current host build the missing Android 12 GSI compliance artifact from source?
+
+**Scope:** Checked local host/storage metadata and Docker's Linux environment, then compared them with AOSP's published build requirements. No source checkout, build, Docker configuration change or service start occurred.
+
+**Tools:** macOS 27.2.1, ARM64, 16 GiB host RAM, Docker Desktop server 29.9.3, Python 3.14.4, `df`, `sysctl`, and AOSP documentation accessed 2026-12-03. Collector: Codex agent (GPT-6). No separate human review was recorded.
+
+**External:** AOSP's [host requirements](https://source.android.com/docs/setup/start/requirements) specify a 64-bit x86 host, 400 GB free disk, 64 GB RAM and 64-bit Linux for current development.
+
+**Observed:** Device-backed filesystems report at most 2.28 GiB free of 228.27 GiB. Docker reports Linux ARM64, 2 CPUs and 4,107,343,824 bytes of memory. The `repo` tool and a `.repo/manifest.xml` checkout marker are absent. See [E069](../evidence/2026-12-03-aosp-build-host-feasibility.md).
+
+**Inference:** The current host does not meet the published AOSP full-build requirements. A local Android 12 GSI source build is not practical here; offline Huawei source analysis can continue.
+
+**Collection note:** The first disk summary parser encountered a nonnumeric virtual/automount row and failed. A memory formatter also failed due to quoting and unsupported Docker template syntax. The corrected checks excluded nonnumeric rows and read the raw Docker memory field; no conclusion relies on the failed attempts.
+
+**Not tested:** Source sync, compilation, image generation, VINTF assembly, `checkvintf`, VTS/CTS or device changes.
+
+**Next:** Continue with offline source analysis or use a separate Linux build host if one becomes available.
+
+# 2026-12-03: Entry 070: Live HVGR graphics selector and source match
+
+**Research question:** Do read-only MLR-W09 graphics properties and the live kernel config match the Huawei tree's candidate GPU driver selection?
+
+**Device/build:** MLR-W09 / HWMLR, Android API 31, firmware display ID matched the known `4.3.0.118` marker. The ADB serial was not retained.
+
+**Authorization and scope:** The owner authorized read-only ADB probes. Exactly one ready device was required. The collector queried selected graphics properties and filtered `/proc/config.gz` in memory. It searched the extracted Huawei source tree as text. No raw config was saved, and no source script or binary was executed.
+
+**Tools:** Android Debug Bridge 1.0.41 / platform-tools 37.0.1-15733141, Python 3.14.4, ripgrep 15.2.0, macOS 27.2.1. Collector: Codex agent (GPT-6). No separate human review was recorded.
+
+**Observed:** The guarded query returned `ro.hardware.vulkan=hvgr_v200` and `ro.opengles.version=196610`. The live kernel config enables `CONFIG_HISI_GPU=y` and `CONFIG_HVGR_V2XX=y`, with `CONFIG_HVGR_PLATFORM_NAME="p0000301"`. The candidate `merge_charlotte_defconfig` has the same selected values, and its Kbuild maps v2xx to `CHIP_VER_DIR=hvgr_v200`. See [E070](../evidence/2026-12-03-mlr-w09-4.3.0.118/E070-live-hvgr-gpu-match.md).
+
+**Inference:** Runtime and source use matching HVGR v2xx identifiers. This supports a platform-family source match but does not identify the GPU IP, exact source revision or active userspace renderer.
+
+**Unknown:** Exact GPU model, Vulkan feature support, and whether the source tree matches firmware `.118`.
+
+**Not tested:** Vulkan enumeration, rendering workloads, alternative system boot, or device changes.
+
+**Next:** Keep the GPU model and userspace behavior unknown unless a narrow read-only renderer query can expose them safely.
+
+# 2026-12-03: Entry 071: SurfaceFlinger GPU renderer
+
+**Research question:** What renderer and OpenGL ES version does SurfaceFlinger report on the MLR-W09, and does its driver release prefix appear in the candidate source?
+
+**Authorization and scope:** The owner authorized read-only ADB probes. The collector guarded the target and retained only the `GLES:` line from an in-memory `dumpsys SurfaceFlinger` result. A hash-like driver suffix and the rest of the dump were not retained. The candidate Huawei source was searched as text.
+
+**Tools:** Android Debug Bridge 1.0.41 / platform-tools 37.0.1-15733141, Python 3.14.4, ripgrep 15.2.0, macOS 27.2.1. Collector: Codex agent (GPT-6). No separate human review was recorded.
+
+**Observed:** SurfaceFlinger reports `HUAWEI, Maleoon 910, OpenGL ES 3.2` with a `B265` driver prefix. The candidate kernel Kbuild sets `HVGR_RELEASE_NAME` to `B265`. The live `p0000301` platform selector matches the candidate defconfig; its Kbuild selects platform source files but does not map the value to the renderer label. An exact search for the runtime GPU selector strings in the extracted tree's `external` and `vendor` text returned no matches. See [E071](../evidence/2026-12-03-mlr-w09-4.3.0.118/E071-surfaceflinger-gpu-renderer.md).
+
+**Inference:** The reported renderer label and driver prefix align with the candidate source family. The source does not resolve the physical GPU IP, Vulkan feature support or an exact firmware source match.
+
+**Not tested:** Vulkan enumeration, rendering workloads, app compatibility, alternative system boot or device changes.
+
+**Next:** Keep physical GPU IP and Vulkan support unresolved; continue only with targeted source or read-only metadata that can answer those questions.
+
+# 2026-12-03: Entry 072: Vendor graphics library filenames
+
+**Research question:** Which graphics hardware-library filenames appear in the stock MLR-W09 vendor directories?
+
+**Authorization and scope:** The owner authorized read-only ADB probes. The collector guarded the target, listed `/vendor/lib64/hw` and `/vendor/lib/hw`, and retained only graphics-related filenames. No library contents were read or executed.
+
+**Tools:** Android Debug Bridge 1.0.41 / platform-tools 37.0.1-15733141, Python 3.14.4, macOS 27.2.1. Collector: Codex agent (GPT-6). No separate human review was recorded.
+
+**Observed:** Both listings exited 0 with no stderr. Each included `vulkan.hvgr_v200.so`, `gralloc.Kirin9010B.so`, `gralloc.default.so` and `hwcomposer.Kirin9010B.so`. The Vulkan library paths are regular files at 2,570,812 bytes in `/vendor/lib/hw` and 4,247,976 bytes in `/vendor/lib64/hw`. See [E072](../evidence/2026-12-03-mlr-w09-4.3.0.118/E072-vendor-graphics-library-names.md).
+
+**Inference:** The stock vendor package includes a Vulkan library basename matching the runtime `ro.hardware.vulkan` value. Filenames alone do not prove the library is loaded or compatible with a GSI.
+
+**Unknown:** Library contents, symlink targets, load status, Vulkan runtime version and GSI behavior.
+
+**Not tested:** ELF inspection, Vulkan enumeration, graphics workloads, GSI boot or device changes.
+
+**Next:** Keep load status and runtime Vulkan behavior unknown unless another ordinary read-only query can resolve them without reading or executing the libraries.
+
+# 2026-12-03: Entry 073: Vulkan feature declaration and global load stats
+
+**Research question:** What Vulkan capability does Android advertise on the stock MLR-W09, and what do global GPU driver statistics report?
+
+**Authorization and scope:** The owner authorized read-only ADB probes. The collector guarded the connected target, retained only Vulkan PackageManager features and selected global GPU statistics, and did not read or execute vendor libraries.
+
+**Tools:** Android Debug Bridge 1.0.41 / platform-tools 37.0.1-15733141, Git 2.54.0, curl 8.7.1, macOS 27.2.1. Collector: Codex agent (GPT-6). No separate human review was recorded.
+
+**Observed:** Android advertises Vulkan hardware version 1.1.0, hardware level 1, compute and a Vulkan dEQP feature value encoding 2021-03-01. Global GPU stats report five Vulkan driver-load events and zero failures for the `system` driver entry. See [E073](../evidence/2026-12-03-mlr-w09-4.3.0.118/E073-vulkan-feature-and-load-stats.md).
+
+**External:** Pinned Android 12 GSI `PackageManager.java` defines the dEQP feature as a date for which the device is known to pass the corresponding test suite. The same source notes Vulkan 1.1 may be implemented through software emulation. AOSP's GPU stats source defines the load counters.
+
+**Inference:** The stock OS advertises Vulkan 1.1.0 and a dEQP level current on 2021-03-01; the declaration is not an independently reproduced test. Global counters show load events but do not identify a particular vendor library or establish GSI behavior.
+
+**Unknown:** Counter time window, implementation path and behavior under a GSI.
+
+**Not tested:** Vulkan enumeration, independent dEQP/CTS/VTS execution, workloads, GSI boot or device changes.
+
+**Next:** Continue bounded offline source searches for Android graphics feature declarations; keep the physical GPU implementation and GSI behavior unresolved.
+
+# 2026-12-03: Entry 074: Vulkan loader name and Zygote map denial
+
+**Research question:** Does Android 12 derive a Vulkan library basename matching the stock vendor listing, and can ordinary shell confirm that it is mapped in Zygote?
+
+**Authorization and scope:** The owner authorized read-only ADB probes. A guarded collector checked the single ready MLR-W09 target, read only Zygote process maps, and retained only exact matches for `vulkan.hvgr_v200.so`. It did not read process memory or execute a vendor library.
+
+**Tools:** Android Debug Bridge 1.0.41 / platform-tools 37.0.1-15733141, Python 3.14.4, Git 2.54.0, curl 8.7.1, macOS 27.2.1. Collector: Codex agent (GPT-6). No separate human review was recorded.
+
+**External:** E057's pinned `gsi_arm64` product chain reaches `base_system.mk`, which lists `libvulkan` in `PRODUCT_PACKAGES`. Pinned Android 12 GSI `driver.cpp` forms `vulkan.<ro.hardware.vulkan>.so` first, then falls back to `ro.board.platform`; `libvndksupport/linker.cpp` tries the exported `sphal` namespace and then `default`. `api.cpp` notes Zygote Vulkan preloading. See [E074](../evidence/2026-12-03-mlr-w09-4.3.0.118/E074-vulkan-loader-name-and-map-access.md).
+
+**Observed:** The property-derived basename matches the vendor filename already listed in E072. Ordinary-shell reads of both Zygote map files returned permission denied. A first host-side collector attempt failed while classifying the denial due to a type mismatch; the corrected retry completed and reported the same sanitized denial.
+
+**Inference:** The inspected Android 12 GSI product selects the system Vulkan loader, whose source-level path can reach the vendor namespace and whose naming logic is consistent with the stock vendor package. The exact loaded path and GSI driver compatibility remain unconfirmed because the process maps were inaccessible and the vendor library was not inspected.
+
+**Unknown:** Which file was mapped, whether an alternative system would load it, and the physical implementation behind the Vulkan declaration.
+
+**Not tested:** Elevated access, alternate proc paths, library contents, Vulkan workloads, GSI boot or device changes.
+
+**Next:** Treat exact load-path verification as inaccessible through ordinary shell; continue with independent offline compatibility questions.
+
+# 2026-12-03: Entry 075: Vulkan feature permission metadata
+
+**Research question:** Which Vulkan features and versions do the stock system and vendor permission XML files declare?
+
+**Authorization and scope:** The owner authorized read-only ADB probes. The guarded collector listed Vulkan-related permission filenames and parsed only allowlisted feature names and version attributes from six exact XML files. It did not retain raw XML or unrelated directory contents.
+
+**Tools:** Android Debug Bridge 1.0.41 / platform-tools 37.0.1-15733141, Python 3.14.4, ripgrep 15.2.0, macOS 27.2.1. Collector: Codex agent (GPT-6). No separate human review was recorded.
+
+**Observed:** Vendor XML declares Vulkan compute, hardware level 1, version 1.1.0 and dEQP level dated 2021-03-01. System XML declares hardware level 0 and version 1.0.3. The PackageManager output from E073 matches the vendor values. A bounded source-text search found no corresponding feature tokens in the extracted Huawei tree. See [E075](../evidence/2026-12-03-mlr-w09-4.3.0.118/E075-vulkan-feature-permission-metadata.md).
+
+**External:** Pinned Android 12 GSI `SystemConfig.java` reads both system and vendor permission directories and merges duplicate feature versions by maximum.
+
+**Inference:** The AOSP merge rule explains the stock PackageManager output from the 1.0.3 system baseline and 1.1.0 vendor feature value. An Android 12 GSI using that code and retaining the vendor partition would read the vendor declaration; an actual GSI feature list remains untested.
+
+**Unknown:** Whether HarmonyOS uses the same merge implementation; whether a booted GSI retains and reports the same feature declarations.
+
+**Not tested:** GSI boot, Vulkan enumeration, independent dEQP/CTS/VTS execution or workloads.
+
+**Next:** Keep these as stock-vendor declarations until Android's merge behavior and any alternative-system feature list are independently verified.
+
+# 2026-12-03: Entry 076: Live Vulkan vendor namespace search path
+
+**Research question:** Does the stock runtime linker configuration search the vendor hardware-library directory through the `sphal` namespace?
+
+**Authorization and scope:** The owner authorized read-only ADB probes. The collector guarded the target and read `/linkerconfig/ld.config.txt`, retaining only the `sphal` namespace settings. The full configuration and serial were not saved.
+
+**Tools:** Android Debug Bridge 1.0.41 / platform-tools 37.0.1-15733141, Python 3.14.4, macOS 27.2.1. Collector: Codex agent (GPT-6). No separate human review was recorded.
+
+**Observed:** Both `[system]` and `[unrestricted]` namespace sections include `/vendor/${LIB}/hw` in `namespace.sphal.search.paths`. E072 lists the Vulkan HAL in both vendor hardware-library directories. See [E076](../evidence/2026-12-03-mlr-w09-4.3.0.118/E076-live-vulkan-sphal-search-paths.md).
+
+**External:** The pinned `platform/system/linkerconfig` Android 12 GSI `sphal.cc` generator uses the same `/vendor/${LIB}/hw` search path as the filtered stock linker configuration.
+
+**Inference:** The stock linker is configured to search the directory containing the property-derived Vulkan HAL basename, and the Android 12 GSI generator uses the same search path. This is configuration evidence, not proof that the library was loaded or works under a GSI.
+
+**Unknown:** The exact loaded library, load success and driver compatibility under a GSI.
+
+**Not tested:** Library loading, process maps beyond the denied E074 query, library contents, workloads or device changes.
+
+**Next:** Keep actual mapping and GSI behavior unknown until a permitted runtime on the alternative system can be observed.
+
+# 2026-12-03: Entry 078: Android 12 GSI framework manifest inputs
+
+**Research question:** Do the pinned `gsi_arm64` product inputs declare additional system, product or `system_ext` manifest sources beyond the base GSI manifest?
+
+**Authorization and scope:** Read-only retrieval of pinned AOSP product makefiles and VINTF manifest-generation rules. Source was decoded in memory. No image was built or downloaded, and no ADB query or device change was made.
+
+**Tools:** curl 8.7.1, Python 3.14.4, macOS 27.2.1. Collector: Codex agent (GPT-6). No separate human review was recorded.
+
+**Observed:** The GSI target selects system, product and `system_ext` manifest modules. The `system_manifest.xml` generator starts from `vintfdata/manifest.xml` and accepts an optional `DEVICE_FRAMEWORK_MANIFEST_FILE`. The product manifest generator requires non-empty `PRODUCT_MANIFEST_FILES`. The `system_ext` generator starts from an empty default manifest and accepts optional `SYSTEM_EXT_MANIFEST_FILES`. The screened GSI and inherited product makefiles do not assign these three variables. See [E078](../evidence/2026-12-03-android12-gsi-framework-manifest-inputs.md).
+
+**Observed:** Gitiles exact-token searches found no manifest-input variables in the pinned `device/generic/common` repository or `platform/build/target`. The `platform/build/core` search found no `DEVICE_FRAMEWORK_MANIFEST_FILE` or `SYSTEM_EXT_MANIFEST_FILES`; its only `PRODUCT_MANIFEST_FILES` result is a Makefile warning recommending the variable, not an assignment.
+
+**Inference:** The screened product and generic ARM64 board files do not identify extra partition manifest inputs. The final value of `PRODUCT_MANIFEST_FILES` remains unknown because the product manifest module is conditional and other build inputs were not fully resolved. Combined with E043 and E057, the base system manifest has seven of E005's eleven mandatory tuples, and the selected allocator module is a candidate eighth tuple. The other three absent tuples remain unresolved. Package-generated fragments and any local overlays are outside this bounded screen.
+
+**Unknown:** The complete assembled GSI framework manifest and formal `checkvintf` result.
+
+**Not tested:** Product build, VINTF assembly, compatibility checks, VTS/CTS, GSI boot or device changes.
+
+**Collection notes:** The first Python `urllib` attempt returned `URLError`; direct curl retrieval succeeded. Several guessed Gitiles paths returned HTTP 404; the branch uses `Android.mk` for `vintfdata`, and corrected paths succeeded. A broad Gitiles variable search timed out. These failures add no source-negative result. No fetched source was saved in the repository.
+
+**Next:** Revisit the formal check only when the signed compliance image or complete build inputs are available on a suitable host.
+
+# 2026-12-03: Entry 079: Device-tree compatible listing permission denial
+
+**Research question:** What caused E055's guarded recursive listing of live device-tree `compatible` files to fail?
+
+**Authorization and scope:** Owner-authorized, ordinary read-only ADB. The collector required exactly one ready device and verified the MLR-W09 / HWMLR model and firmware markers before repeating only E055's `find` command. It retained the result status, path count and allowlisted stderr counts. Raw errors, paths and serial were discarded.
+
+**Tools:** Android Debug Bridge 1.0.41 / platform-tools 37.0.1-15733141, Python 3.14.4, macOS 27.2.1. Collector: Codex agent (GPT-6). No separate human review was recorded.
+
+**Observed:** The guard passed. `find /sys/firmware/devicetree/base -type f -name compatible` exited 1, returned zero paths and produced 21,410 `Permission denied` occurrences. No other classified error occurred. See [E079](../evidence/2026-12-03-mlr-w09-4.3.0.118/E079-devicetree-compatible-listing-denial.md).
+
+**Inference:** Ordinary shell cannot recursively enumerate this device-tree tree. E050's root `model` and `compatible` properties remain readable, but the listing exposed no panel values and does not identify the fitted panel.
+
+**Unknown:** Whether any individual device-tree nodes are readable through permitted access and whether their values match a source panel driver.
+
+**Not tested:** Elevated access, alternate paths or readers, panel operation or device changes.
+
+**Next:** Keep the panel identity unknown and continue with independent source-only work.
+
+# 2026-12-03: Entry 080: Huawei kernel panel resolution candidate
+
+**Research question:** Does the extracted Huawei kernel tree contain a DPU 700 panel profile with the MLR-W09's recorded 1600×2560 resolution?
+
+**Authorization and scope:** Offline, read-only inspection of kernel source text. No source program or binary was run, and no ADB query or device change was made.
+
+**Tools:** ripgrep 15.2.0, macOS 27.2.1. Collector: Codex agent (GPT-6). No separate human review was recorded.
+
+**Observed:** The candidate defconfig sets DPU version 700. The panel Makefile includes the HX83121 panel implementation in its non-740/741 branch. The source match table maps `dkmd,panel_hx83121` to that implementation, whose resolution is 1600×2560. Its width and height values are marked `FIXME`, and its setup uses 120 Hz with DSC enabled. See [E080](../evidence/2026-12-03-huawei-panel-resolution-candidate.md).
+
+**Inference:** This is a resolution-matched source candidate. The live compatible value was inaccessible in E079, the exact source-to-firmware match is unknown, and the profile does not explain E017's 90 Hz display mode. It does not identify the physical panel.
+
+**Unknown:** Whether MLR-W09 selects this profile and whether the source dimensions correspond to its 8.8-inch display.
+
+**Not tested:** Live panel identity, panel operation, compilation, booting or device changes.
+
+**Next:** Keep the profile as a candidate and continue with other source-only questions.
+
+# 2026-12-03: Entry 081: Local GSI artifact filename screen
+
+**Research question:** Is a GSI image or target-files archive already present in the research checkout or Downloads directory?
+
+**Authorization and scope:** Read-only filename scan of those two local roots. Hidden and ignored files were included, `.git` was excluded, and only matching basenames would have been printed. No candidate files were opened; local absolute paths were not recorded.
+
+**Tools:** ripgrep 15.2.0, Python 3.14.4, macOS 27.2.1. Collector: Codex agent (GPT-6). No separate human review was recorded.
+
+**Observed:** The scan found zero names matching the selected `system.img`, `target_files*.zip`, `gsi_arm64*.img`, `gsi_arm64*.zip`, `gsi*.img` and `gsi*.zip` patterns. See [E081](../evidence/2026-12-03-local-gsi-artifact-filename-screen.md).
+
+**Inference:** The scanned roots contain no artifact under those filenames. This does not establish availability elsewhere or under different names; E058 and E065 remain the bounded public-source checks. The signed compliance image and assembled manifest remain unknown.
+
+**Unknown:** Whether the signed `gsi_arm64-user` image or another useful artifact exists outside the scanned roots or filename patterns.
+
+**Not tested:** File contents, integrity, manifest extraction, `checkvintf`, downloads, builds or device changes.
+
+**Next:** Revisit manifest inspection only when a relevant artifact or complete build input is available.
+
+# 2026-12-03: Entry 082: Huawei panel refresh-mode source screen
+
+**Research question:** Does the resolution-matched HX83121 profile explain the tablet's reported 90 Hz display mode?
+
+**Authorization and scope:** Offline, read-only inspection of three panel source files and the panel Makefile. No source program or binary was run, no device data was read and no device change was made.
+
+**Tools:** ripgrep 15.2.0, macOS 27.2.1. Collector: Codex agent (GPT-6). No separate human review was recorded.
+
+**Observed:** HX83121 assigns a base rate of 120 Hz with DSC enabled or 60 Hz otherwise, without an explicit 90 Hz declaration in the inspected file. NT37800A has a 1344×2772 profile with a 90 Hz base-rate branch. VXN 6P69 has a 1216×2688 profile and declares a 120/90/72/60/30 Hz sequence. See [E082](../evidence/2026-12-03-huawei-panel-refresh-mode-screen.md).
+
+**Inference:** The source profiles with 90 Hz declarations have resolutions different from E017's 1600×2560 mode. They do not identify the physical panel or explain HX83121's reported 90 Hz mode.
+
+**Unknown:** Whether HX83121 supports 90 Hz through code outside its inspected panel file, whether this source matches the running firmware and which profile MLR-W09 selects.
+
+**Not tested:** Live panel selection, panel operation, compilation, booting or device changes.
+
+**Next:** Keep HX83121 as a resolution-matched source candidate and its 90 Hz behavior unresolved.
+
+# 2026-12-03: Entry 083: Power-supply endpoint inventory
+
+**Research question:** Which power-supply class names are visible to ordinary shell, and do source matches identify the running battery and charger hardware?
+
+**Authorization and scope:** Owner-authorized, read-only ADB. The host confirmed one ready target and checked MLR-W09, HWMLR and the exact firmware before listing `/sys/class/power_supply` and reading only allowlisted metadata. It also ran fixed-string source searches in the owner-supplied Huawei tree. The serial, raw `uevent` output and raw paths were not retained. No device state changed.
+
+**Tools:** Android Debug Bridge 1.0.41 / platform-tools 37.0.1-15733141, Python 3.14.4, ripgrep 15.2.0, macOS 27.2.1. Collector: Codex agent (GPT-6). No separate human review was recorded.
+
+**Observed:** The guarded listing showed `Battery`, `Mains`, `USB`, `Wireless`, `battery_gauge`, `charger_detection` and `hisi_bk_battery`. Every entry's `uevent` read returned permission denied. Source definitions register `battery_gauge` as type `UNKNOWN` and `hisi_bk_battery` as type `UPS`; these names do not prove the extracted source matches the running firmware. See [E083](../evidence/2026-12-03-mlr-w09-4.3.0.118/E083-power-supply-endpoint-inventory.md).
+
+**Inference:** Power-supply endpoint names are visible, but denied properties and unclassified driver links leave runtime bindings, physical battery/charger parts and charging behavior unknown.
+
+**Unknown:** Exact source-to-firmware correspondence, runtime driver names, gauge and charger ICs, wired/wireless charging operation and suspend behavior.
+
+**Not tested:** Battery telemetry, charging, charge rates, thermal response, suspend/resume, alternate access methods or device changes.
+
+**Collection notes:** A broad source search with common terms produced too many unrelated matches; exact endpoint searches narrowed it. ADB reported six driver-link failures as unclassified and one present target without a safe basename; no driver identity was inferred. No elevated or alternate file read was attempted.
+
+**Next:** Keep the power-supply driver and hardware identities unknown. Do not retry the denied `uevent` reads with elevated access.
+
+# 2026-12-03: Entry 084: Power kernel-config match
+
+**Research question:** Do the power-related options in the candidate Charlotte defconfig match the running MLR-W09 kernel configuration?
+
+**Authorization and scope:** Owner-authorized, read-only ADB. The host verified one ready target and checked model, device and firmware before reading `/proc/config.gz`. A host-side Python collector decompressed the config in memory and retained only power-related symbols, then compared them with `merge_charlotte_defconfig`. No full config or serial was saved; no device state changed.
+
+**Tools:** Android Debug Bridge 1.0.41 / platform-tools 37.0.1-15733141, Python 3.14.4, macOS 27.2.1. Collector: Codex agent (GPT-6). No separate human review was recorded.
+
+**Observed:** All 118 screened symbols matched exactly. The live and candidate configs enable RT9426, CW2217 and BQ40Z50 fuel-gauge options; BQ2560X and RT9471 charger options; and SCHARGER V300, V600 and V700. See [E084](../evidence/2026-12-03-mlr-w09-4.3.0.118/E084-power-kernel-config-match.md).
+
+**Inference:** The selected power configuration aligns with the candidate source tree. Multiple driver families are enabled, and E083's denied power-supply metadata leaves runtime binding and physical IC identity unresolved. This does not prove the source tree is the exact firmware revision.
+
+**Unknown:** Which power drivers bind to the connected hardware, exact battery/charger components, source revision and charging behavior under another OS.
+
+**Not tested:** Hardware identification, driver binding, charging, thermal response, suspend/resume, compilation, booting or device changes.
+
+**Next:** Keep the listed gauge and charger implementations as source-supported candidates, not physical-part identifications.
