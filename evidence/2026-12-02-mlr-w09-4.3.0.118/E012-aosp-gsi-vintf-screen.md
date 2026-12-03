@@ -20,7 +20,7 @@ The comparison did not validate versions, interface names, instances, transports
 
 ### Huawei device matrix versus the AOSP GSI framework manifest source
 
-E005 records 11 mandatory package names in the vendor compatibility matrix. The pinned Android 12 GSI source file `system/libhidl/vintfdata/manifest.xml` is a framework manifest and contains 7 of those 11 names. It does not contain `android.frameworks.gpucommon`, `android.hardware.configstore`, `android.hidl.allocator`, or `vendor.huawei.hardware.ai`.
+E005 records 11 package entries in the vendor compatibility matrix: eight mandatory and three optional after the E100 correction. The pinned Android 12 GSI source file `system/libhidl/vintfdata/manifest.xml` is a framework manifest and contains 7 of those 11 names. It does not contain `android.frameworks.gpucommon`, `android.hardware.configstore`, `android.hidl.allocator`, or `vendor.huawei.hardware.ai`.
 
 The reviewed GSI product makefiles inherit generic system, product and system_ext definitions and contain no explicit VINTF-manifest assignment. This does not prove the final GSI image lacks additional framework manifest fragments contributed by other packages.
 
@@ -30,9 +30,9 @@ The ordinary ADB scan parsed 7 `type="framework"` manifests under `/system/etc/v
 
 `/product` exists, but `/product/etc/vintf` does not. Ordinary ADB returned `Permission denied` while listing VINTF XML under `/apex`; no elevated retry was made. AOSP runtime VINTF can aggregate product and APEX framework manifests, so the scan is incomplete. It does not establish that the stock firmware fails its own matrix.
 
-**Inference:** The public AOSP GSI base framework manifest does not itself demonstrate all mandatory framework packages in E005. The Huawei-specific `vendor.huawei.hardware.ai` requirement is a particular compatibility risk. Additional GSI fragments or implementation details could change the result; only a complete assembled VINTF comparison can resolve it.
+**Inference (updated by E100):** The public AOSP GSI base framework manifest does not itself include every mandatory tuple because the allocator declaration is supplied by a separate module fragment. The other three entries absent from the base manifest are optional in E005. E100's formal result for the separate aosp_arm64-exp app-testing image is compatible, but does not establish the final signed compliance-GSI manifest.
 
-**Follow-up:** [E014](E014-runtime-vintf-hidl-list.md) used the running device's `lshal` VINTF listing to compare exact declared instances and found apparent framework-manifest gaps under standard AOSP matching rules. The formal `checkvintf` result remains unavailable.
+**Follow-up:** [E014](E014-runtime-vintf-hidl-list.md) used the running device's `lshal` VINTF listing to compare exact declared instances. Its three framework-manifest gaps correspond to the optional E005 entries after the E100 correction. E100 provides a formal check for the separate app-testing image only.
 
 **Not tested:** Full `checkvintf` matching, a built GSI framework VINTF object, VTS/CTS, HAL startup, bootability, or any device state change.
 

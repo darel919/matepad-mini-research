@@ -10,13 +10,13 @@
 
 ## Findings
 
-**Observed:** E005 records `/vendor/etc/vintf/compatibility_matrix.xml` with root type `device`. Its 11 required HIDL tuples are therefore entries in the device compatibility matrix used for the vendor image.
+**Observed:** E005 records `/vendor/etc/vintf/compatibility_matrix.xml` with root type `device`. Its 11 HIDL entries—eight mandatory and three optional after the E100 correction—are therefore entries in the device compatibility matrix used for the vendor image.
 
 **External:** AOSP's VINTF overview says the device compatibility matrix lists services required by the vendor image from the framework. AOSP's matching rules explicitly pair the framework manifest with the device compatibility matrix, and the device manifest with the framework compatibility matrix. The Android 12 `libvintf` implementation at commit `9a9b0fd271ed8f1da7c3612691c0d62ad6b3f1b4` rejects a manifest and matrix of the same type; `VintfObject::checkCompatibility` calls `getFrameworkHalManifest()->checkCompatibility(*getDeviceCompatibilityMatrix())` after checking the opposite pair.
 
-**Inference:** E043 compares the pinned GSI framework base manifest with E005's device compatibility matrix in the correct direction. Its tuple-presence counts remain a partial source comparison, not a complete compatibility verdict.
+**Inference:** E043 compares the pinned GSI framework base manifest with E005's device compatibility matrix in the correct direction. Its tuple-presence counts remain a partial source comparison, not a complete compatibility verdict. E100 later records a formal compatible result for the aosp_arm64-exp app-testing image against the captured MLR-W09 vendor/ODM metadata; this does not cover the signed compliance GSI or the running HarmonyOS framework.
 
-**Unknown:** Whether the final assembled GSI framework manifest contains the required tuples absent from the base manifest, and whether the complete device/framework VINTF objects pass `checkvintf`.
+**Unknown:** Whether the signed compliance-GSI framework manifest is publicly available and whether its complete VINTF object passes `checkvintf`.
 
 **Not tested:** Manifest assembly, `checkvintf`, product build, VTS/CTS, runtime behavior or device changes.
 

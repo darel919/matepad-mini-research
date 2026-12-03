@@ -24,11 +24,11 @@
 
 **Observed:** Gitiles exact-token searches for `IGpuCommon` and `IAiEngineService` returned no matches in all 11 pinned Android 12 GSI repositories listed under Reproduction. These searches do not cover generated output or prebuilt manifests.
 
-**Inference:** The `gsi_arm64` product inputs select a module with the exact framework VINTF fragment for E005's allocator requirement. This makes the allocator a candidate eighth tuple beyond E043's seven base-manifest entries. The inspected ConfigStore service is vendor-side and contributes no module-provided framework fragment; the source searches identify no `IGpuCommon` or Huawei AI implementation in the 11 pinned repositories.
+**Inference:** The `gsi_arm64` product inputs select a module with the exact framework VINTF fragment for E005's mandatory allocator requirement. This makes the allocator an eighth mandatory tuple beyond E043's seven base-manifest entries. The three other absent E005 entries are optional. The inspected ConfigStore service is vendor-side and contributes no module-provided framework fragment; the source searches identify no `IGpuCommon` or Huawei AI implementation in the 11 pinned repositories. E100's formal pass is for the separate aosp_arm64-exp app-testing image, not this compliance product.
 
-**Unknown:** Whether the complete target build retains and assembles the fragment, whether any unscanned/generated inputs provide the other three absent tuples, the formal `checkvintf` result, runtime compatibility, and whether this compliance target is the appropriate profile based on the device's original launch OS.
+**Unknown:** Whether the complete signed target build retains and assembles the allocator fragment, whether the signed compliance image is publicly available, runtime compatibility, and whether this compliance target is the appropriate profile based on the device's original launch OS.
 
-**Not tested:** Full product dependency resolution, GSI build or download, manifest assembly, `checkvintf`, VTS/CTS, HAL startup, bootability or device changes.
+**Not tested at this capture:** Full product dependency resolution, compliance-GSI build or download, signed manifest assembly, compliance-target `checkvintf`, VTS/CTS, HAL startup, bootability or device changes. E100 later runs `checkvintf` only against the app-testing image.
 
 ## Reproduction
 

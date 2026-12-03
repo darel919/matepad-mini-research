@@ -42,20 +42,20 @@ Treble and vendor separation are promising, not proof of GSI compatibility. Boot
 - [Evidence E002](evidence/2026-12-02-mlr-w09-4.3.0.118/E002-ota-slot-metadata.md) — read-only OTA slot property probe.
 - [Evidence E003](evidence/2026-12-02-huawei-source-tree.md) — offline inventory of the owner-supplied Huawei source tree.
 - [Evidence E004](evidence/2026-12-02-mlr-w09-4.3.0.118/E004-live-kernel-config.md) — filtered live config comparison with the Huawei defconfig.
-- [Evidence E005](evidence/2026-12-02-mlr-w09-4.3.0.118/E005-vintf-matrix.md) — stock vendor HAL requirements from the compatibility matrix.
+- [Evidence E005](evidence/2026-12-02-mlr-w09-4.3.0.118/E005-vintf-matrix.md) — stock vendor compatibility-matrix HIDL entries: eight mandatory and three optional.
 - [Evidence E006](evidence/2026-12-02-mlr-w09-4.3.0.118/E006-sysfs-size-denials.md) — read-only sysfs size-query permissions.
 - [Evidence E007](evidence/2026-12-02-huawei-dpu700-selection.md) — DPU 700 source-selection match.
 - [Evidence E008](evidence/2026-12-02-huawei-license-marker-inventory.md) — filename-only license/notice inventory.
 - [Evidence E009](evidence/2026-12-02-huawei-package-build-notes.md) — generic, unverified package build notes.
 - [Evidence E010](evidence/2026-12-02-gsi-unlock-prerequisite.md) — external GSI unlock requirements and current boot authorization blocker.
 - [Evidence E011](evidence/2026-12-02-mlr-w09-4.3.0.118/E011-touch-display-config.md) — live touch and display flags; physical controller remains unidentified.
-- [Evidence E012](evidence/2026-12-02-mlr-w09-4.3.0.118/E012-aosp-gsi-vintf-screen.md) — Android 12 GSI versus device VINTF package-name screen; complete compatibility remains untested.
+- [Evidence E012](evidence/2026-12-02-mlr-w09-4.3.0.118/E012-aosp-gsi-vintf-screen.md) — initial Android 12 GSI/device VINTF package-name screen; E100 later records the formal app-testing-image result.
 - [Evidence E013](evidence/2026-12-02-boot-path-search.md) — targeted public search found no model-specific authorized unlock or recovery procedure.
-- [Evidence E014](evidence/2026-12-02-mlr-w09-4.3.0.118/E014-runtime-vintf-hidl-list.md) — runtime HAL listing shows Huawei AI `hiaiserver`; E005 requires `default`.
-- [Evidence E015](evidence/2026-12-02-mlr-w09-4.3.0.118/E015-huawei-source-tree-hal-search.md) — source search found no exact declarations for three E005 framework HALs; its only `hiaiserver` hit is in a kernel NPU driver.
+- [Evidence E014](evidence/2026-12-02-mlr-w09-4.3.0.118/E014-runtime-vintf-hidl-list.md) — runtime HAL listing shows Huawei AI `hiaiserver`; E005's `default` tuple is optional and absent from the app-testing framework manifest.
+- [Evidence E015](evidence/2026-12-02-mlr-w09-4.3.0.118/E015-huawei-source-tree-hal-search.md) — bounded source search found no exact declarations for three E005 framework tuples; those tuples are optional, and the only `hiaiserver` source hit is in a kernel NPU driver.
 - [Evidence E016](evidence/2026-12-02-huawei-recovery-guidance.md) — Huawei documents generic recovery features, but MLR-W09 support is unconfirmed.
 - [Evidence E017](evidence/2026-12-02-mlr-w09-4.3.0.118/E017-runtime-display-input.md) — live display modes and touch/pen endpoint names match candidate Huawei source; physical parts remain unknown.
-- [Evidence E018](evidence/2026-12-02-mlr-w09-4.3.0.118/E018-runtime-vintf-xml.md) — 16 runtime VINTF XML files parsed; confirms E014's apparent framework-side gaps; no formal checker available.
+- [Evidence E018](evidence/2026-12-02-mlr-w09-4.3.0.118/E018-runtime-vintf-xml.md) — 16 runtime VINTF XML files parsed; records ConfigStore 1.2 and Huawei AI hiaiserver declarations, while E100 later classifies E014's three framework-manifest absences as optional.
 - [Evidence E019](evidence/2026-12-02-huawei-mlr-w09-source-listing.md) — Huawei's portal lists an MLR-W09 HarmonyOS 4.3.0 source package; the local extracted tree's exact match remains unverified.
 - [Evidence E020](evidence/2026-12-02-mlr-w09-4.3.0.118/E020-kernel-module-inventory.md) — `/proc/modules` is empty at capture and standard module directories were not found; exact peripheral drivers remain unknown.
 - [Evidence E021](evidence/2026-12-02-mlr-w09-4.3.0.118/E021-peripheral-kernel-config.md) — 18 selected wireless, audio, camera and sensor-hub config flags match the supplied defconfig; fitted parts remain unidentified.
@@ -79,7 +79,7 @@ Treble and vendor separation are promising, not proof of GSI compatibility. Boot
 - [Evidence E040](evidence/2026-12-03-mlr-w09-4.3.0.118/E040-live-arm64-image-config.md) — the live and candidate configs both set `CONFIG_ARM64_LZ4=y`; this single-option match does not prove exact source or artifact identity.
 - [Evidence E041](evidence/2026-12-03-huawei-packaging-reference-screen.md) — selected `vendor`/`external` build metadata contains no explicit reference linking those kernel image targets to boot-image packaging.
 - [Evidence E042](evidence/2026-12-03-mlr-w09-4.3.0.118/E042-bootctl-slot-query.md) — ordinary boot-control slot getters are not available on the shell PATH; the slot layout remains unknown.
-- [Evidence E043](evidence/2026-12-03-android12-gsi-vintf-exact-interface-screen.md) — exact tuple parsing confirms seven required entries in the pinned GSI base manifest; Android 12 libvintf confirms the manager 1.2 declaration satisfies the matrix's 1.0 requirement. Full GSI composition remains unchecked.
+- [Evidence E043](evidence/2026-12-03-android12-gsi-vintf-exact-interface-screen.md) — exact tuple parsing confirms seven mandatory entries in the pinned GSI base manifest; a selected allocator fragment supplies the eighth. E100 passes the separate app-testing image, while signed compliance-GSI composition remains unknown.
 - [Evidence E045](evidence/2026-12-03-huawei-source-firmware-identifiers.md) — the extracted source tree contains no textual `4.3.0.118` or `C301E3R1P2` identifier; exact firmware correspondence remains unknown.
 - [Evidence E047](evidence/2026-12-03-mlr-w09-4.3.0.118/E047-wlan-device-uevent.md) — ordinary sysfs `uevent` reads for both WLAN interfaces returned errors; the driver remains unknown.
 - [Evidence E048](evidence/2026-12-03-huawei-wifi-dump-field-search.md) — the extracted tree has no direct source match for the Wi-Fi dump's chipset or build labels.
@@ -118,9 +118,11 @@ Treble and vendor separation are promising, not proof of GSI compatibility. Boot
 - [Evidence E089](evidence/2026-12-03-mlr-w09-4.3.0.118/E089-readonly-bugreport-screen.md) — a private read-only bugreport repeats known GPU and Huawei AI service strings but does not establish HAL registration, driver binding or GSI support.
 - [Evidence E094](evidence/2026-12-03-mlr-w09-4.3.0.118/E094-readonly-collector-capture.md) — the guarded collector produced sanitized display, input and top-level VINTF summaries; its paired artifacts remain outside the repository.
 - [Evidence E095](evidence/2026-12-03-huawei-sibling-device-source-screen.md) — a grouped Pura 70 Pro source package shares 9,201 exact kernel files and 51 HVGR-named files with MLR-W09 source; kernel patch level and defconfig differ, and hardware compatibility remains unknown.
-- [Evidence E096](evidence/2026-12-03-android12-aosp-arm64-exp-manifest-screen.md) — the official Android 12 app-testing image matches 8/11 MLR-W09 required HAL tuples; three are absent, and this is not the signed compliance GSI.
+- [Evidence E096](evidence/2026-12-03-android12-aosp-arm64-exp-manifest-screen.md) — the official Android 12 app-testing image declares all eight mandatory E005 tuples; three optional tuples are absent. This is not the signed compliance GSI.
 - [Evidence E097](evidence/2026-12-03-mlr-w09-4.3.0.118/E097-vendor-etc-pull-denial.md) — the guarded read-only pull of `/vendor/etc` was denied; the sequence stopped before other paths.
 - [Evidence E098](evidence/2026-12-03-huawei-stock-firmware-distribution-screen.md) — Huawei's public guides show generic update and restoration routes, but no exact MLR-W09 `.118` package or model-specific restore target.
+- [Evidence E099](evidence/2026-12-03-android12-checkvintf-ci-artifact.md) — Android 12 CI exposes a standalone `checkvintf` artifact and `otatools.zip` for build 17038929; the checker was downloaded and inspected, while neither large ZIP archive was downloaded.
+- [Evidence E100](evidence/2026-12-03-android12-checkvintf-offline-result.md) — formal `checkvintf` result is `COMPATIBLE` for the `aosp_arm64-exp` app-testing image with MLR-W09 vendor/ODM metadata; this does not establish signed compliance-GSI compatibility or runtime behavior.
 - [Evidence E050](evidence/2026-12-03-mlr-w09-4.3.0.118/E050-devicetree-root-metadata.md) — readable device-tree root properties contained none of the known board/source markers; exact DTS correspondence remains unknown.
 - [Evidence E051](evidence/2026-12-03-mlr-w09-4.3.0.118/E051-devicetree-source-string-match.md) — neither live root property string occurs literally in the extracted tree's 8,273 DTS/DTSI files.
 - [Evidence E052](evidence/2026-12-03-mlr-w09-4.3.0.118/E052-devicetree-source-like-corpus-match.md) — neither live root property string occurs in 132,407 scanned source-like, configuration and documentation files.

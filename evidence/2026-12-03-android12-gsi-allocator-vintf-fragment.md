@@ -18,11 +18,11 @@
 
 **Observed:** The product inheritance reaches a system package list containing the allocator service. Its module declares a framework fragment with the same package, interface, instance and version required by E005.
 
-**Observed:** The newly traced `media_system.mk` and `base_system.mk` do not directly name the other three unresolved package tuples. This check covers those makefiles only; it does not resolve package dependencies or APEX fragments.
+**Observed:** The newly traced `media_system.mk` and `base_system.mk` do not directly name the three optional E005 tuples: GPUCommon, ConfigStore and Huawei AI. This check covers those makefiles only; it does not resolve package dependencies or APEX fragments.
 
-**Inference:** The pinned GSI product inputs select a module that should contribute E005's allocator tuple to the assembled framework manifest. This adds one source-level candidate beyond E043's seven entries in the base manifest; it does not establish a final image or formal VINTF result. E049's bounded search did not follow this transitive product inheritance.
+**Inference:** The pinned GSI product inputs select a module that should contribute E005's mandatory allocator tuple to the assembled framework manifest. This adds one source-level candidate beyond E043's seven mandatory entries in the base manifest. E100 later confirms that the separate aosp_arm64-exp app-testing image passes checkvintf against the captured MLR-W09 vendor/ODM metadata; that result does not validate the signed compliance GSI. E049's bounded search did not follow this transitive product inheritance.
 
-**Unknown:** Whether the complete product closure retains the service after all build conditions, whether `assemble_vintf` includes the fragment in the final GSI manifest, and whether that final manifest satisfies the full device matrix. The other three tuples absent from E043's base manifest remain unresolved here.
+**Unknown:** Whether the complete signed compliance-GSI product closure retains and assembles the fragment, and whether its final manifest satisfies the full device matrix. The three optional entries absent from E043's base manifest are not declared by the makefiles screened here.
 
 **Not tested:** Product build, final framework-manifest assembly, `checkvintf`, VTS/CTS, runtime behavior or device changes.
 

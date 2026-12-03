@@ -2,7 +2,7 @@
 
 **Capture date:** 2026-12-03
 
-**Research question:** Do the targeted Android 12 AOSP ConfigStore and GPU service modules, or the owner-supplied Huawei source tree, identify implementations for E005's remaining framework-side HAL tuples?
+**Research question:** Do the targeted Android 12 AOSP ConfigStore and GPU service modules, or the owner-supplied Huawei source tree, identify implementations for the optional E005 framework-side HAL tuples?
 
 **Scope:** Read-only inspection of the Android 12 `platform/hardware/interfaces` and `platform/frameworks/native` release heads, plus a Gitiles `IGpuCommon` repository search across 11 pinned AOSP Android 12 repositories and a literal-token search of the extracted Huawei source tree. Inspected only the ConfigStore 1.1 default module and `frameworks/native/services/gpuservice`; this is not a full AOSP source closure. No product build, VINTF assembly, compatibility check or device query was run.
 
@@ -20,9 +20,9 @@
 
 **Observed:** A fixed-string search of the owner-supplied extracted Huawei source tree, excluding `.git`, found no searchable text files containing `android.frameworks.gpucommon`, `IGpuCommon`, `ISurfaceFlingerConfigs` or `IAiEngineService`. It found one `hiaiserver` occurrence, in `kernel/platform_source/ai/drivers/npu/nkd/power_manager/npu_pm_framework.c`, in a comment about NPU server shared state. The search did not inspect source semantics beyond that occurrence or extract binary files.
 
-**Inference:** The standard AOSP ConfigStore module is vendor-side and does not, through its inspected module definition, establish a framework VINTF fragment for the missing E005 tuple. The selected AOSP native GPU service is a Binder service named `gpu`, not the required HIDL `IGpuCommon/gpucommon`. The supplied Huawei source text does not provide a literal source link to the three remaining E005 tuple names.
+**Inference:** The standard AOSP ConfigStore module is vendor-side and does not, through its inspected module definition, establish a framework VINTF fragment for the optional E005 ConfigStore tuple. The selected AOSP native GPU service is a Binder service named gpu, not the optional HIDL IGpuCommon/gpucommon tuple. The supplied Huawei source text does not provide a literal source link to the optional Huawei AI framework tuple. E100 later returns COMPATIBLE for the app-testing image and the captured vendor/ODM inputs; this does not establish runtime dependencies.
 
-**Unknown:** Whether another selected system module, generated file, APEX or prebuilt contributes any remaining tuple to the complete GSI framework manifest; whether the Huawei AI interface is provided by another package or instance in a candidate system image; final VINTF compatibility and runtime behavior.
+**Unknown:** Whether another selected system module, generated file, APEX or prebuilt contributes any declaration to the signed compliance-GSI framework manifest; runtime dependencies and behavior.
 
 **Not tested:** Full AOSP source search or dependency closure, product build, manifest assembly, `checkvintf`, VTS/CTS, HAL startup or device changes.
 

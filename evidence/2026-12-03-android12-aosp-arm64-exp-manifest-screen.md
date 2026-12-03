@@ -4,7 +4,7 @@
 
 **Research question:** What does the available official Android 12 `aosp_arm64-exp` system image declare against the MLR-W09 vendor compatibility matrix?
 
-**Scope:** Downloaded Google's official Android 12 app-testing archive, verified its published SHA-256, streamed out `system.img` to private temporary storage, and read its ext4 VINTF XML files with `debugfs` in read-only mode. Parsed framework manifest declarations and compared them against the 11 required HIDL tuples in E005. No device query ran and no image binary was executed. This archive is `aosp_arm64-exp`, not the signed `gsi_arm64-user` compliance target.
+**Scope:** Downloaded Google’s official Android 12 app-testing archive, verified its published SHA-256, streamed system.img to private temporary storage, and read its ext4 VINTF XML files with debugfs in read-only mode. Parsed framework manifest declarations and compared them against the 11 HIDL entries in E005. No device query ran and no image binary was executed. This archive is aosp_arm64-exp, not the signed gsi_arm64-user compliance target.
 
 **Tools:** curl 8.7.1, Python 3.14.4 standard library (`zipfile`, `xml.etree.ElementTree`), `shasum`, `file`, e2fsprogs `debugfs` 1.47.4, macOS 27.2.1. Collector: Codex agent (GPT-6-luna). No separate human review was recorded.
 
@@ -16,29 +16,29 @@
 
 **Observed:** Eight framework-manifest XML files were present across `/etc/vintf/manifest.xml`, `/etc/vintf/manifest/` fragments and `/system_ext/etc/vintf/manifest.xml`. The root manifest is framework version 4.0 with nine `<hal>` entries; included fragments contribute the allocator declaration; the `system_ext` manifest has no HAL entries.
 
-**Observed:** Manual package/version/interface matching against E005 found 8 of 11 required tuples in this image:
+**Observed:** Manual package/version/interface matching against the 11 HIDL entries in E005 found all eight mandatory tuples and none of the three optional tuples in this image's framework manifest. E100 corrected E005's optional flags after re-reading the XML attributes from a private read-only capture.
 
-| E005 requirement | Image declaration | Result |
-|---|---|---|
-| `android.frameworks.displayservice` / `IDisplayService/default` 1.0 | 1.0 | Match |
-| `android.frameworks.gpucommon` / `IGpuCommon/gpucommon` 1.0 | Absent | Missing |
-| `android.frameworks.schedulerservice` / `ISchedulingPolicyService/default` 1.0 | 1.0 | Match |
-| `android.frameworks.sensorservice` / `ISensorManager/default` 1.0 | 1.0 | Match |
-| `android.hardware.configstore` / `ISurfaceFlingerConfigs/default` 1.0 | Absent | Missing |
-| `android.hidl.allocator` / `IAllocator/ashmem` 1.0 | 1.0 in a system manifest fragment | Match |
-| `android.hidl.manager` / `IServiceManager/default` 1.0 | 1.2 | Match; Android 12 libvintf semantics are documented in E063 |
-| `android.hidl.memory` / `IMapper/ashmem` 1.0 | 1.0 | Match |
-| `android.hidl.token` / `ITokenManager/default` 1.0 | 1.0 | Match |
-| `android.system.wifi.keystore` / `IKeystore/default` 1.0 | 1.0 | Match |
-| `vendor.huawei.hardware.ai` / `IAiEngineService/default` 1.0 | Absent | Missing |
+| E005 matrix entry | Optional | Image framework-manifest declaration | Result |
+|---|---|---|---|
+| `android.frameworks.displayservice` / `IDisplayService/default` 1.0 | No | 1.0 | Match |
+| `android.frameworks.gpucommon` / `IGpuCommon/gpucommon` 1.0 | Yes | Absent | Optional; not declared |
+| `android.frameworks.schedulerservice` / `ISchedulingPolicyService/default` 1.0 | No | 1.0 | Match |
+| `android.frameworks.sensorservice` / `ISensorManager/default` 1.0 | No | 1.0 | Match |
+| `android.hardware.configstore` / `ISurfaceFlingerConfigs/default` 1.0 | Yes | Absent | Optional; not declared |
+| `android.hidl.allocator` / `IAllocator/ashmem` 1.0 | No | 1.0 in a system manifest fragment | Match |
+| `android.hidl.manager` / `IServiceManager/default` 1.0 | No | 1.2 | Match; Android 12 libvintf semantics are documented in E063 |
+| `android.hidl.memory` / `IMapper/ashmem` 1.0 | No | 1.0 | Match |
+| `android.hidl.token` / `ITokenManager/default` 1.0 | No | 1.0 | Match |
+| `android.system.wifi.keystore` / `IKeystore/default` 1.0 | No | 1.0 | Match |
+| `vendor.huawei.hardware.ai` / `IAiEngineService/default` 1.0 | Yes | Absent | Optional; not declared |
 
 **Observed:** The host has no `checkvintf` executable in `PATH`, and no standalone host binary was found in the checked local source tree. `checkvintf`, VTS and CTS were not run.
 
-**Inference:** This particular app-testing image's assembled framework manifest leaves the `IGpuCommon`, `ISurfaceFlingerConfigs` and Huawei AI tuples absent from the E005 comparison. This agrees with the earlier pinned-source screening, but it is not a compatibility verdict for the signed Android 12 GSI compliance product.
+**Inference:** This app-testing image's framework manifest declares every mandatory tuple in the E005 device matrix; it omits three optional tuples. This agrees with the formal `COMPATIBLE` result in E100, but does not establish VINTF compatibility for the signed Android 12 GSI compliance product or runtime interface operation.
 
-**Unknown:** The exact `gsi_arm64-user` manifest, its public artifact availability, a standalone compatible host `checkvintf`, formal VINTF closure, and runtime HAL or graphics operation on MLR-W09.
+**Unknown:** The exact `gsi_arm64-user` manifest and its public artifact availability, plus runtime HAL or graphics operation on MLR-W09.
 
-**Not tested:** GSI boot, VTS/CTS, service startup, graphics workloads or device changes.
+**Not tested at this capture:** Formal `checkvintf`, GSI boot, VTS/CTS, service startup, graphics workloads or device changes. E100 later records the formal check against this app-testing image.
 
 ## Reproduction
 
@@ -55,6 +55,6 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
 PY
 ```
 
-`debugfs -R 'stats' <system-image>` returned ext4 metadata. The XML files were read individually with `debugfs -R 'cat <path>' <system-image>` and parsed in memory with ElementTree. No raw XML or image bytes were saved in Git. E005 supplied the required tuple set; E063 supplied the HIDL version-range interpretation for the manager 1.2 declaration.
+debugfs -R 'stats' <system-image> returned ext4 metadata. The XML files were read individually with debugfs -R 'cat <path>' <system-image> and parsed in memory with ElementTree. No raw XML or image bytes were saved in Git. E005 supplied the matrix-entry set and optional flags as corrected in E100; E063 supplied the HIDL version-range interpretation for the manager 1.2 declaration.
 
 **Privacy:** The image archive and extracted filesystem remain outside the repository. No device data, serial, MAC, user path or raw bugreport is included.

@@ -1905,3 +1905,43 @@ See [E014](../evidence/2026-12-02-mlr-w09-4.3.0.118/E014-runtime-vintf-hidl-list
 **Owner direction:** Do not contact Huawei or authorized service providers, and do not recommend doing so. Keep future G002 work to public sources.
 
 **Status:** Blocked pending publicly available exact-model firmware and integrity metadata.
+
+# 2026-12-03: Entry 100: Android 12 app-testing VINTF result
+
+**Goal:** G004, formal Android 12 VINTF analysis.
+
+**Method:** Retrieved the public checkvintf artifact for aosp_arm64-userdebug build 17038929 to private temporary storage, verified its SHA-256 and ELF dependencies, then ran it only in a network-disabled, read-only linux/amd64 Docker container. Combined 13 VINTF XML files from Google's official aosp_arm64-exp system image with 12 vendor/ODM XML files from a guarded MLR-W09 read-only capture. Confirmed /product/etc/vintf was absent and mapped that path to an empty directory. The signed compliance target is still absent from the checked public status snapshot.
+
+**Observed:** checkvintf exited 0 and printed COMPATIBLE for the app-testing image and captured MLR-W09 vendor/ODM metadata. No kernel argument was supplied, so kernel compatibility was skipped. No VTS/CTS, boot, service-start or hardware checks ran.
+
+**Correction:** Re-reading the raw private device compatibility matrix showed that optional is an XML attribute. The earlier E005 parser incorrectly read it as a child and therefore reported all 11 entries as mandatory. The correct matrix has eight mandatory and three optional entries. The app-testing framework manifest declares all eight mandatory entries and omits the three optional ones; this explains both the manual E096 comparison and the formal pass. E005 and E096 were corrected with the parser issue recorded.
+
+**Failure and fix:** The first checker invocation using --rootdir failed because this build constructs its directory map before adding the rootdir mapping. A mapping with prefix / also did not resolve absolute paths. Pinned check_vintf.cpp and HostFileSystem.cpp explain the behavior; explicit per-partition mappings succeeded.
+
+**Limitations:** This is a formal VINTF result for the aosp_arm64-exp app-testing system image, not the signed gsi_arm64-user compliance target. The exact source revision of the checker and public availability of the signed target remain unknown. The result does not establish runtime behavior or ROM functionality.
+
+**Sources:** [E099](../evidence/2026-12-03-android12-checkvintf-ci-artifact.md), [E100](../evidence/2026-12-03-android12-checkvintf-offline-result.md), [E005](../evidence/2026-12-02-mlr-w09-4.3.0.118/E005-vintf-matrix.md), [E096](../evidence/2026-12-03-android12-aosp-arm64-exp-manifest-screen.md). Primary researcher: Codex GPT-6-luna (max). A second GPT-6-luna (max) agent independently confirmed the public artifact routes; no human review was recorded.
+
+**Next:** Preserve the app-testing result as a VINTF metadata check only. Keep signed compliance-GSI availability unresolved and continue broader runtime dependency work under G005.
+
+# 2026-12-03: Entry 099: Android 12 CI checkvintf artifact
+
+**Goal:** G004, formal Android 12 VINTF analysis.
+
+**Research question:** Does public Android 12 CI expose a host `checkvintf` artifact even though the GSI status snapshot omits the signed compliance target?
+
+**Scope:** Read the public Android 12 GSI status JSON, send HTTP HEAD requests to the standalone `checkvintf` and `otatools.zip` artifacts for the listed `aosp_arm64-userdebug` build, and inspect Android 12 source definitions. No artifact was downloaded or executed. No device was queried.
+
+**Tools:** curl 8.7.1, Python 3.14.4 standard library, browser-backed source review, macOS 27.2.1. Primary researcher: Codex agent (GPT-6-luna, max). A second GPT-6-luna (max) agent independently checked the public CI artifact routes. No human review was recorded.
+
+**Observed:** The public status JSON lists both `aosp_arm64-userdebug` and `aosp_cf_arm64_phone-userdebug` with last-known-good build `17038929`. Unauthenticated HEAD requests to the first target's standalone `checkvintf` and `otatools.zip` routes, and to the second target's `otatools.zip` route, returned HTTP 200. The standalone checker response was `application/octet-stream`, 19,198,792 bytes. The two ZIP responses were `application/zip`, 381,032,383 and 381,032,368 bytes. See [E099](../evidence/2026-12-03-android12-checkvintf-ci-artifact.md).
+
+**External:** Android 12.0.0_r34 and pinned `android12-gsi` source define `checkvintf` as a host binary and include it in the `otatools.zip` package. Pinned Android 12 Cuttlefish source accepts an `otatools_build` and fetches the same artifact name through Android Build API.
+
+**Inference:** Public CI exposes a standalone artifact named `checkvintf` and two `otatools.zip` routes for Android 12 userdebug targets. This does not establish that the artifact bytes match the source definitions, that the binary runs on this Mac ARM64 host, or that a signed GSI compliance build is available.
+
+**Unknown:** Binary architecture, runtime dependencies, checksum, exact source revision, sufficiency of available VINTF inputs, and the signed GSI manifest's public availability.
+
+**Not tested:** Artifact download or execution, formal `checkvintf`, VTS/CTS, GSI boot or device changes.
+
+**Next:** Retrieve only the standalone checker to private temporary storage, verify its file type and SHA-256, and inspect host requirements without running it. Continue checking public sources for the signed compliance-GSI artifact and assembled manifest.

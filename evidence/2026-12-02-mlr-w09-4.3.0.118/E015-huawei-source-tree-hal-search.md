@@ -2,7 +2,7 @@
 
 **Capture date:** 2026-12-02
 
-**Research question:** Does the owner-supplied Huawei source tree contain source declarations for the three E005 framework requirements that E014 did not show with matching framework-manifest tags: `gpucommon`, `configstore`, and Huawei AI?
+**Research question:** Does the owner-supplied Huawei source tree contain source declarations for the three optional E005 framework-matrix entries that E014 did not show with matching framework-manifest tags: `gpucommon`, `configstore`, and Huawei AI?
 
 **Source tree:** [E003](../2026-12-02-huawei-source-tree.md) records the extracted tree and its `external`, `kernel` and `vendor` directories. This tree is enough for the search. The original archive would add package-level provenance details only.
 
@@ -24,7 +24,7 @@ Each exact `rg -l` query returned exit 1 for no match. None produced stderr. A c
 
 A broader case-insensitive scan found `hiaiserver` at `kernel/platform_source/ai/drivers/npu/nkd/power_manager/npu_pm_framework.c:535`. A nearby kernel comment refers to the server SSID, followed by a call to `npu_manager_svm_bind`. This file does not declare the Android package or `IAiEngineService` interface. The broader GPU-common search found no files. The generic `config.?store` search matched 21 files. I did not review those files one by one; the exact Android package/interface query found no matches.
 
-**Inference:** The searched files contain no source-level declaration or implementation for these exact Android HAL interfaces. The NPU reference identifies kernel-side use of the `hiaiserver` name. It does not establish a Huawei AI framework HAL implementation or satisfy E005's required `IAiEngineService/default` instance.
+**Inference:** The searched files contain no source-level declaration or implementation for these exact Android HAL interfaces. The NPU reference identifies kernel-side use of the `hiaiserver` name. It does not establish a Huawei AI framework HAL implementation or provide the optional E005 `IAiEngineService/default` tuple. E100 records a separate vendor-side `IAiEngineService/hiaiserver` declaration, which is not the same tuple.
 
 **Unknown:** Whether matching declarations or implementations exist in omitted proprietary userspace sources, binaries, generated files, or a different source package. E003 also leaves the exact firmware/source revision correspondence unresolved.
 

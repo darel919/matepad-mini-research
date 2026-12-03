@@ -18,7 +18,7 @@ The [AOSP GSI guidance](https://source.android.com/docs/core/tests/vts/gsi) says
 
 E001 records Android 12 / SDK 31, `arm64-v8a`, Treble enabled and VNDK 31. E005 records VINTF 4.0 requirements, and E006 reports that the running kernel lists ext4, F2FS and EROFS. The AOSP page says current GSIs use ext4 and its Android 12 compliance-test table selects `gsi_$arch`; with the observed arm64 architecture, this maps to an Android 12 `gsi_arm64` test profile.
 
-E005 also lists 11 mandatory HIDL requirements, including `vendor.huawei.hardware.ai` 1.0. The candidate system image would need to satisfy the device compatibility declarations; no GSI image was available for a VINTF comparison, and no conclusion about that Huawei interface can be drawn from the matrix alone.
+E005 lists eight mandatory and three optional HIDL entries. The optional `vendor.huawei.hardware.ai` 1.0 `IAiEngineService/default` entry is distinct from the vendor manifest's `IAiEngineService/hiaiserver` declaration. E100 records that the available app-testing image passes the formal offline VINTF check; this does not establish compatibility of the signed compliance GSI or runtime service behavior.
 
 ## Assessment
 

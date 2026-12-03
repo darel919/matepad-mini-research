@@ -10,23 +10,25 @@
 
 ## Results
 
-The matrix root is `compatibility-matrix`, version `4.0`, type `device`; it declares vendor NDK version `31`. It contains 11 required HIDL entries, all with `optional=false` and one interface instance each.
+The matrix root is `compatibility-matrix`, version `4.0`, type `device`; it declares vendor NDK version `31`. It contains 11 HIDL entries: eight mandatory entries (`optional=false`) and three optional entries (`optional=true`), each with one interface instance.
 
-| HAL | Version | Interface instance |
-|---|---|---|
-| `android.frameworks.displayservice` | 1.0 | `IDisplayService/default` |
-| `android.frameworks.gpucommon` | 1.0 | `IGpuCommon/gpucommon` |
-| `android.frameworks.schedulerservice` | 1.0 | `ISchedulingPolicyService/default` |
-| `android.frameworks.sensorservice` | 1.0 | `ISensorManager/default` |
-| `android.hardware.configstore` | 1.0 | `ISurfaceFlingerConfigs/default` |
-| `android.hidl.allocator` | 1.0 | `IAllocator/ashmem` |
-| `android.hidl.manager` | 1.0 | `IServiceManager/default` |
-| `android.hidl.memory` | 1.0 | `IMapper/ashmem` |
-| `android.hidl.token` | 1.0 | `ITokenManager/default` |
-| `android.system.wifi.keystore` | 1.0 | `IKeystore/default` |
-| `vendor.huawei.hardware.ai` | 1.0 | `IAiEngineService/default` |
+| HAL | Optional | Version | Interface instance |
+|---|---|---|---|
+| `android.frameworks.displayservice` | No | 1.0 | `IDisplayService/default` |
+| `android.frameworks.gpucommon` | Yes | 1.0 | `IGpuCommon/gpucommon` |
+| `android.frameworks.schedulerservice` | No | 1.0 | `ISchedulingPolicyService/default` |
+| `android.frameworks.sensorservice` | No | 1.0 | `ISensorManager/default` |
+| `android.hardware.configstore` | Yes | 1.0 | `ISurfaceFlingerConfigs/default` |
+| `android.hidl.allocator` | No | 1.0 | `IAllocator/ashmem` |
+| `android.hidl.manager` | No | 1.0 | `IServiceManager/default` |
+| `android.hidl.memory` | No | 1.0 | `IMapper/ashmem` |
+| `android.hidl.token` | No | 1.0 | `ITokenManager/default` |
+| `android.system.wifi.keystore` | No | 1.0 | `IKeystore/default` |
+| `vendor.huawei.hardware.ai` | Yes | 1.0 | `IAiEngineService/default` |
 
-The version and vendor NDK level match the E001 device manifest's VINTF 4.0 and VNDK 31 metadata. The matrix is a set of declared interface requirements; it does not show whether another system image satisfies them.
+The version and vendor NDK level match the E001 device manifest's VINTF 4.0 and VNDK 31 metadata. Eight entries are mandatory and three are optional; the matrix does not show whether another system image satisfies them.
+
+**Correction (2026-12-03):** The initial E005 summary incorrectly classified all 11 entries as mandatory. Its parser read `optional` as a child element, but the XML stores it as an attribute. E100 re-parsed the private read-only capture and confirmed the three `optional=true` rows above. The initial “optional=false” output was a parser default, not an observed XML value.
 
 `/vendor/bin/hw` contained 64 entries and `/vendor/lib64/hw` contained 106 entries. Only counts were retained. The names were not copied into this evidence file.
 
@@ -49,9 +51,9 @@ for tag in ("sepolicy", "kernel", "vendor-ndk", "system-sdk", "avb"):
         print("{}: {}".format(tag, ", ".join(values) if values else "present"))
 hals = root.findall("hal")
 names = sorted({(hal.findtext("name") or "").strip() for hal in hals if hal.findtext("name")})
-optional = sum(1 for hal in hals if (hal.findtext("optional") or "").strip().lower() == "true")
+optional = sum(1 for hal in hals if (hal.get("optional", "false") or "").strip().lower() == "true")
 interfaces = sum(len(hal.findall("interface")) for hal in hals)
-print("hal_requirements={} distinct_names={} optional={} interfaces={}".format(len(hals), len(names), optional, interfaces))
+print("hal_entries={} distinct_names={} optional={} mandatory={} interfaces={}".format(len(hals), len(names), optional, len(hals) - optional, interfaces))
 print("hal_names=" + ", ".join(names))'
 adb exec-out cat /vendor/etc/vintf/compatibility_matrix.xml | python3 -c 'import sys,xml.etree.ElementTree as ET
 root = ET.parse(sys.stdin).getroot()
@@ -63,7 +65,7 @@ for hal in root.findall("hal"):
         iname = (interface.findtext("name") or "").strip()
         instances = [((node.text or "").strip()) for node in interface.findall("instance")]
         interfaces.append("{}[{}]".format(iname, ",".join(instances)))
-    print("{} format={} versions={} optional={} interfaces={}".format(name, hal.get("format", "unspecified"), ",".join(versions) or "unspecified", (hal.findtext("optional") or "false").strip(), ";".join(interfaces)))'
+    print("{} format={} versions={} optional={} interfaces={}".format(name, hal.get("format", "unspecified"), ",".join(versions) or "unspecified", hal.get("optional", "false").strip(), ";".join(interfaces)))'
 adb shell ls -1 /vendor/lib64/hw /vendor/bin/hw
 adb shell ls -1 /vendor/lib64/hw /vendor/bin/hw | python3 -c 'import sys
 counts = {}

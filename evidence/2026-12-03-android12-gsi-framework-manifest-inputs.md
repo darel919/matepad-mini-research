@@ -2,7 +2,7 @@
 
 **Capture date:** 2026-12-03
 
-**Research question:** Beyond the base Android 12 GSI framework manifest, do the pinned `gsi_arm64` product inputs declare additional system, product or `system_ext` manifest sources relevant to E005's required HAL tuples?
+**Research question:** Beyond the base Android 12 GSI framework manifest, do the pinned gsi_arm64 product inputs declare additional system, product or system_ext manifest sources relevant to E005's device-matrix entries?
 
 **Scope:** Read-only inspection of the pinned `gsi_arm64` product files, their mapped product makefiles, selected framework product includes, and the Android 12 `system/libhidl/vintfdata` manifest-generation rules. Source was fetched from Gitiles and decoded in memory. No image was built or downloaded, and no device query or state change was made.
 
@@ -22,9 +22,9 @@
 
 **Observed:** Gitiles exact-token searches found none of the three manifest input variables in the pinned `device/generic/common` repository or `platform/build/target`. In `platform/build/core`, two searches returned no matches; the only `PRODUCT_MANIFEST_FILES` hit is a [Makefile warning](https://android.googlesource.com/platform/build/+/2de240b4f5a795f8f9de14888826c5044d2b9e46/core/Makefile#27) that recommends the variable as the supported manifest mechanism. It does not assign a value.
 
-**Inference:** The screened default product and generic ARM64 board files do not identify extra system, product or `system_ext` manifest inputs. The final value of `PRODUCT_MANIFEST_FILES` remains unknown because the product manifest module is conditional and other build inputs were not fully resolved. E043 records seven of E005's eleven mandatory tuples in the base system manifest. E057 separately identifies the selected allocator module's framework fragment as a candidate eighth tuple. The `gpucommon`, ConfigStore and Huawei AI tuples remain unresolved; generated module fragments, local overlays and the final assembled manifest were not exhaustively resolved.
+**Inference:** The screened default product and generic ARM64 board files do not identify extra system, product or system_ext manifest inputs. The final value of PRODUCT_MANIFEST_FILES remains unknown because the product manifest module is conditional and other build inputs were not fully resolved. E043 records seven mandatory E005 tuples in the base system manifest; E057 separately identifies the selected allocator module framework fragment as the eighth mandatory tuple. The other three entries absent from the base manifest are optional. E100 later records a compatible formal result for the separate aosp_arm64-exp app-testing image; generated compliance-GSI fragments and the final signed manifest remain unknown.
 
-**Unknown:** Whether another selected module or overlay contributes any of the remaining tuples; the complete assembled GSI framework manifest; the formal `checkvintf` result and runtime behavior.
+**Unknown:** Whether another selected module or overlay adds framework declarations; the complete signed compliance-GSI manifest and its public availability; runtime behavior.
 
 **Not tested:** Product build, manifest assembly, `checkvintf`, VTS/CTS, GSI boot or device changes.
 
@@ -51,4 +51,4 @@ curl -fsSL 'https://android.googlesource.com/device/generic/common/+/aaf7eee017a
 
 The retrieval and decode stages exited 0. `rg` returned 1 for `gsi_product.mk` because it has no matching line; `rg` return 1 is the expected no-match result. The same screen used the pinned file list above.
 
-**Next:** Obtain the complete assembled Android 12 `gsi_arm64` framework manifest or build inputs on a suitable host before making a formal VINTF compatibility claim.
+**Next:** Obtain the complete assembled framework manifest for the signed Android 12 `gsi_arm64-user` compliance artifact, if it becomes publicly available, before making a compliance-GSI compatibility claim.
