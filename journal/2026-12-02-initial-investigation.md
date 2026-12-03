@@ -1711,3 +1711,169 @@ See [E014](../evidence/2026-12-02-mlr-w09-4.3.0.118/E014-runtime-vintf-hidl-list
 **Not tested:** Hardware identification, driver binding, charging, thermal response, suspend/resume, compilation, booting or device changes.
 
 **Next:** Keep the listed gauge and charger implementations as source-supported candidates, not physical-part identifications.
+
+# 2026-12-03: Entry 085: Huawei source archive provenance
+
+**Research question:** Can the owner-supplied MLR-W09 source tree be tied to the official Huawei Open Source package, and does that package include stock boot, verified-boot or device-tree images?
+
+**Scope:** Retrieved the archive linked from Huawei's public MLR-W09 HarmonyOS 4.3.0 portal row, inventoried tar metadata and compared streamed regular-file contents to the existing extraction. No archive member was extracted or executed; the supplied tree was not modified. The archive remains outside the repository.
+
+**Tools:** Python 3.14.4 standard library, curl 8.7.1, macOS 27.2.1. Collector: Codex agent (GPT-6). No separate human review was recorded.
+
+**Observed:** The official archive is 612,454,394 bytes with SHA-256 `1ce0f92049ccfad0e8e5ca2cd5d6713b2b55c90ace24062fe48d0dd16cdb95d8`. It contains 154,251 regular files and 14,895 directories below its root. Comparison found 154,132 byte-identical local files, 58 size mismatches, one same-size hash mismatch and 60 type mismatches. There are 61 case-fold collision groups, including two file/directory conflicts; the existing extraction cannot preserve all archive entries. See [E085](../evidence/2026-12-03-huawei-opensource-archive-comparison.md).
+
+**Inference:** The downloaded package strengthens provenance for offline source inspection but does not establish exact correspondence to the owner's earlier extraction or firmware `.118`. It is source, not a stock firmware image bundle. Its normal filename inventory contains no `boot.img`, `vbmeta.img`, `UPDATE.APP`, `update_full*.zip`/`.app`, `.dtb` or `.dtbo` entries.
+
+**Unknown:** Which source entries were lost during the existing case-colliding extraction, whether the source corresponds to firmware `4.3.0.118(C301E3R1P2)`, and whether an official stock firmware package can be obtained for this model/build.
+
+**Not tested:** Firmware unpacking, kernel config extraction from a stock boot image, AVB image inspection, DTB decompilation or device changes.
+
+**Next:** Preserve the current source tree. Continue with ordinary read-only metadata queries and public, pinned Android 12 GSI source research; do not treat archive evidence as hardware validation.
+
+# 2026-12-03: Entry 086: Slot property and command-line screen
+
+**Research question:** Do ordinary boot properties or `/proc/cmdline` disclose the MLR-W09 slot suffix or A/B update layout?
+
+**Authorization and scope:** Owner-authorized read-only ADB. The host verified exactly one ready target and the expected MLR-W09 build before querying three boot properties and `/proc/cmdline`. After the command-line read was denied, collection stopped. No fstab/input paths, elevated channels, alternate access paths, bugreport or state changes were attempted.
+
+**Tools:** Android Debug Bridge 1.0.41 / platform-tools 37.0.1-15733141, Python 3.14.4, macOS 27.2.1. Collector: Codex agent (GPT-6). No separate human review was recorded.
+
+**Observed:** `ro.boot.slot_suffix` and `ro.build.ab_update` returned empty values; `ro.boot.dynamic_partitions=true`. Ordinary `cat /proc/cmdline` exited 1 with a permission-denied error. Raw serial, command-line output and error text were discarded. See [E086](../evidence/2026-12-03-mlr-w09-4.3.0.118/E086-slot-property-cmdline-screen.md).
+
+**Inference:** Dynamic partitions are corroborated; the slot layout remains unresolved.
+
+**Unknown:** Slot suffix, A/B update status, fstab slot flags and input-device names.
+
+**Not tested:** Fstab/input reads, bugreport, elevated access, alternate paths or device changes.
+
+**Next:** Keep the slot layout unknown. Continue with offline Android 12 GSI and source package research.
+
+# 2026-12-03: Entry 087: PHH Android 12 Huawei workaround screen
+
+**Research question:** Do public PHH/TrebleDroid Android 12 sources document Huawei VINTF, Kirin graphics, gralloc or hardware-composer support that applies to MLR-W09?
+
+**Scope:** Read pinned public GitHub source files and repository trees for TrebleDroid's Android 12 device tree, PHH manifests, framework base, app settings and patch collection. No code was built or executed; no device access occurred.
+
+**Tools:** Connected GitHub fetch tool. Collector: Codex agent (GPT-6-luna). No separate human review was recorded.
+
+**Observed:** TrebleDroid's `base.mk` includes Huawei fingerprint/touch Java interfaces, NFC configuration, charger support and a fingerprint key layout. Its framework manifest declares hostapd and generic fingerprint HALs. The `interfaces.xml` Huawei entries are Java library allowlists, not VINTF declarations. The `vndk-detect` script checks older Kirin IDs (`kirin970`, `hi3660`, `hi6250`, `hi3670`) and a general Huawei/Honor vendor fingerprint; it has no explicit Kirin 9010/9010B match. See [E087](../evidence/2026-12-03-phh-android12-huawei-workaround-screen.md).
+
+**Observed:** The PHH Android 12 manifest selects `device/phh/treble` and vendor overlay projects, not a `frameworks/base` or `frameworks/native` fork. The reviewed PHH `platform_frameworks_base` tree has generic VINTF/GPU service paths and no Huawei-, Kirin-, HWC- or gralloc-named paths. PHH's “Disable HW overlays” app preference invokes SurfaceFlinger transaction 1008. It changes overlay handling and does not replace the vendor composer or gralloc.
+
+**Observed:** The PHH patch tree includes a SurfaceFlinger damage-region patch dated 2018-01-05 for Huawei compositors. Its chip checks name `hi3660`, `hi6250`, `hi3670` and `kirin970`. The patch tree also contains older Kirin 960 network-filter and EMUI 8 Wi-Fi Display patches. The inspected Android 12 manifest does not reference these patch files.
+
+**Inference:** Reviewed PHH/TrebleDroid sources show workarounds for older Huawei devices, but they do not establish MLR-W09 or Kirin 9010B/Maleoon 910 graphics support. The historical HWC patch handles damage-region semantics, not GPU driver, gralloc, or VINTF compatibility.
+
+**Unknown:** Whether another PHH manifest or downstream patch set adds Huawei-specific support; the final framework manifest and `checkvintf` result; and whether the tablet's vendor graphics components run with an Android 12 GSI.
+
+**Not tested:** Build, patch application, GSI boot, graphics workloads, VINTF checking or device changes.
+
+**Next:** Keep MatePad Mini GSI graphics support and VINTF compatibility unknown. Revisit `checkvintf` if a relevant prebuilt and complete manifest inputs become available.
+
+# 2026-12-03: Entry 088: Power-supply type attribute permission
+
+**Research question:** Can ordinary shell read one power-supply attribute when E083's `uevent` files were denied?
+
+**Authorization and scope:** Owner-authorized read-only ADB. The host verified exactly one target and the expected model, device and build, then attempted one allowlisted attribute. Collection stopped after permission was denied; no alternate path or elevation was tried.
+
+**Tools:** Android Debug Bridge 1.0.41 / platform-tools 37.0.1-15733141, Python 3.14.4, macOS 27.2.1. Collector: Codex agent (GPT-6-luna). No separate human review was recorded.
+
+**Observed:** `/sys/class/power_supply/Battery/type` returned permission denied with exit 1. No value or raw stderr was retained. See [E088](../evidence/2026-12-03-mlr-w09-4.3.0.118/E088-power-supply-type-permission.md).
+
+**Inference:** The single-value read did not expose metadata on this build. Battery, gauge and charger hardware remain unidentified.
+
+**Unknown:** Whether any other power-supply attribute is readable; exact power drivers and fitted components.
+
+**Not tested:** Other attributes, elevated access, charging or device changes.
+
+**Next:** Keep power-supply attributes unknown and do not retry the denied path with elevated access.
+
+# 2026-12-03: Entry 089: Read-only bugreport metadata screen
+
+**Research question:** Does the built-in bugreport contain additional useful hardware or VINTF metadata?
+
+**Authorization and scope:** Owner-requested, read-only `adb bugreport`. The host confirmed one ready target and exact model, device and firmware before collection. It saved the ZIP outside Git, then streamed text members through an allowlisted filter. No raw report lines, member names or user data were emitted or saved in the repository; no device setting changed.
+
+**Tools:** Android Debug Bridge 1.0.41 / platform-tools 37.0.1-15733141, Python 3.14.4, macOS 27.2.1. Collector: Codex agent (GPT-6-luna). No separate human review was recorded.
+
+**Observed:** The report completed with exit 0. Its private ZIP is 8,762,708 bytes with SHA-256 `15e21fe526fded48b6a8212e3429a4c0048ef60158dbe2c82037702346ae8e3c`. It contains 10,854 entries, including 163 text/log members. The filtered report has input, display, Wi-Fi, connectivity, camera, audio, battery and power service sections, a SurfaceFlinger section and two kernel-log sections. It contains `Maleoon 910`, `hvgr_v200`, `hiaiserver` and `IAiEngineService` strings; `gpucommon` was not found. See [E089](../evidence/2026-12-03-mlr-w09-4.3.0.118/E089-readonly-bugreport-screen.md).
+
+**Inference:** GPU and AI service strings repeat known markers from E014/E071. The `IAiEngineService` context did not establish a VINTF declaration or registered service. No physical panel, touch, radio, audio, battery or charger part was identified.
+
+**Unknown:** Whether the report contains additional useful part metadata; actual driver binding and GSI compatibility.
+
+**Not tested:** Full raw report review, report sharing, device toggles, VINTF validation, GSI boot or device changes.
+
+**Next:** Keep hardware binding and GSI compatibility unresolved. Do not publish the raw report.
+
+# 2026-12-03: Entry 094: Guarded read-only collector capture
+
+**Research question:** Can a cross-platform collector produce a sanitized, reproducible snapshot from the owner's MLR-W09 without saving raw command output?
+
+**Scope:** Added a Python standard-library collector and Bash/PowerShell launchers. The collector refuses multiple or non-ready targets, checks the expected model/device/build before reading, uses allowlisted properties, display and kernel input summaries, and ten fixed VINTF paths, and writes Markdown/JSON only outside the repository. It stops on access denial. Five synthetic parser tests use standard `unittest` fixtures.
+
+**Observed:** The first complete Bash run on the owner-authorized MLR-W09 returned exit 0. It parsed display modes at 60.000004, 90.0 and 120.00001 Hz; seven input-node names; and five top-level VINTF XML files. Five other fixed paths returned `not_present`. A pattern screen found no MAC, email, serial property, account/user ID assignment or home path in either sanitized artifact. See [E094](../evidence/2026-12-03-mlr-w09-4.3.0.118/E094-readonly-collector-capture.md).
+
+**Collection notes:** Early private candidate runs exposed parser issues with virtual input names, duplicate mode IDs and non-present VINTF paths. The collector switched to `getevent -lp`, deduplicated modes by resolution/rate and records non-present responses. No raw command output or serial was retained in the repository. The PowerShell launcher could not be executed because `pwsh` is not installed on the host.
+
+**Inference:** The allowlisted collector produced a useful sanitized snapshot for the target build. Its fixed VINTF path set is not E018's full file set and does not provide a formal compatibility result.
+
+**Unknown:** Behavior on other models/firmware; physical panel and touch parts; formal Android 12 GSI compatibility.
+
+**Not tested:** Power-supply attributes, raw report sharing, PowerShell execution, another device, GSI boot or device changes.
+
+**Next:** Review the generated private artifacts before sharing. Keep hardware identity and GSI compatibility claims bounded to existing evidence.
+
+# 2026-12-03: Entry 095: Huawei sibling-device source screen
+
+**Research question:** Which Huawei sibling devices provide directly relevant source or SoC evidence for the MLR-W09, and what hardware overlap is established?
+
+**Scope:** Queried Huawei's official open-source listing for MLR-AL00, XYAO and Pura 70 Pro, reviewed official Huawei model/support pages and product specifications, and searched exact model/SoC identifiers in selected source-like files in the supplied Huawei tree. Downloaded the Huawei-hosted grouped Pura 70 source archive and compared its Linux subtree with E085's MLR-W09 archive by normalized relative path and SHA-256; neither archive was extracted or executed. No device was queried.
+
+**Tools:** curl 8.7.1, Python 3.14.4 standard library, browser-backed search, macOS 27.2.1. Collector: Codex agent (GPT-6-luna). No separate human review was recorded.
+
+**Observed:** Huawei lists MLR-AL00/AL10 source packages for HarmonyOS 5.1.0 and later and identifies XYAO-W00 as MatePad Pro 11-inch 2024, with one HarmonyOS 6.0.0 source row. A grouped HarmonyOS 6.0 source archive includes the Pura 70 Pro model HBN-AL00. Its Linux subtree shares 9,201 exact relative-path/content hashes with the MLR-W09 source archive, including 1,334 shared `platform_source` files and 51 common HVGR-named files. The Pura package reports Linux 5.10.97; the MLR package reports 5.10.43. Official product pages name Kirin 9010 for Pura 70 Pro, Kirin 9000S1 for Pura 70, and Kirin T92 for MatePad Pro 13.2. The exact-token source-tree search returned no matches for the screened sibling model and SoC strings. See [E095](../evidence/2026-12-03-huawei-sibling-device-source-screen.md).
+
+**Inference:** The Pura/MLR file overlap supports shared kernel software lineage despite differing patch levels and defconfigs. MLR-AL00/AL10 remain the closest named product-family leads but have later source packages. None of these findings establishes shared fitted components, GPU implementation or compatibility with the target's observed Kirin 9010B.
+
+**Unknown:** XYAO-W00's processor, MLR variant hardware overlap, Pura 70 Pro's GPU relationship to Maleoon/HVGR and any reusable Android 12 vendor binaries.
+
+**Not tested:** Building the Pura 70 source, sibling firmware comparison, board-level comparison, or using sibling firmware on a device.
+
+**Next:** Treat the source overlap as platform-lineage evidence only. Continue firmware-image analysis if a verified stock package becomes available; continue formal GSI checking if the exact Android 12 GSI manifest and checker inputs become available.
+
+# 2026-12-03: Entry 096: Android 12 app-testing image manifest screen
+
+**Research question:** What does the available official Android 12 `aosp_arm64-exp` system image declare against the MLR-W09 vendor compatibility matrix?
+
+**Scope:** Downloaded and checksum-verified Google's published Android 12 app-testing archive, streamed its `system.img` to private temporary storage, and read its VINTF XML using `debugfs` in read-only mode. Compared parsed declarations to E005's 11 required tuples. No device query ran and no image binary was executed. The archive is not the signed `gsi_arm64-user` compliance target.
+
+**Tools:** curl 8.7.1, Python 3.14.4 standard library, `shasum`, `file`, e2fsprogs `debugfs` 1.47.4, macOS 27.2.1. Collector: Codex agent (GPT-6-luna). No separate human review was recorded.
+
+**Observed:** The 776,920,909-byte archive SHA-256 matches the official release-page value. Its ZIP contains `system.img` and `vbmeta.img`. The image's eight VINTF XML files provide 8/11 E005 package/version/interface tuples. `IGpuCommon`, `ISurfaceFlingerConfigs` and Huawei `IAiEngineService` are absent; the allocator service is present in a framework manifest fragment, and manager 1.2 satisfies the matrix's manager 1.0 requirement under the E063 semantics. See [E096](../evidence/2026-12-03-android12-aosp-arm64-exp-manifest-screen.md).
+
+**Inference:** The built app-testing image confirms the source-level 8/11 screen for that product artifact. It does not establish the signed GSI compliance manifest or compatibility on MLR-W09.
+
+**Unknown:** Exact compliance-GSI availability and manifest, formal `checkvintf` result, and runtime behavior.
+
+**Not tested:** `checkvintf`, VTS/CTS, GSI boot, HAL startup or device changes.
+
+**Next:** Keep formal compatibility unresolved until the exact compliance manifest and a host `checkvintf` are available.
+
+# 2026-12-03: Entry 097: Vendor configuration pull denial
+
+**Research question:** Can ordinary ADB pull the suggested MLR-W09 vendor configuration directory for offline string and library inspection?
+
+**Authorization and scope:** Owner-authorized, read-only ADB. The host verified exactly one ready target and the expected MLR-W09 model, device and firmware before one `adb pull /vendor/etc`. The sequence stopped after permission was denied. No elevated shell, alternate path or device change was used.
+
+**Tools:** Android Debug Bridge 1.0.41 / platform-tools 37.0.1-15733141, Python 3.14.4, macOS 27.2.1. Collector: Codex agent (GPT-6-luna). No separate human review was recorded.
+
+**Observed:** The target guard matched. `adb pull /vendor/etc` exited 1 with permission denied. Raw output and any partial transfer remain outside the repository. No later directory query ran. See [E097](../evidence/2026-12-03-mlr-w09-4.3.0.118/E097-vendor-etc-pull-denial.md).
+
+**Inference:** The attempted read-only transfer provided no files for offline component-string analysis. This does not identify whether any individual file or other directory is readable.
+
+**Unknown:** Whether vendor/ODM config or HAL binaries expose additional camera, audio, Wi-Fi or peripheral identifiers.
+
+**Not tested:** `/odm/etc`, `/vendor/lib64/hw`, `/vendor/firmware`, elevated access, alternate paths, binary scans or device changes.
+
+**Next:** Treat the denial as the current access result. Continue offline analysis with available public source archives and keep fitted component identities unknown.

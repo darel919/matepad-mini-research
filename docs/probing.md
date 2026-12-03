@@ -4,7 +4,7 @@ Owner-authorized ADB only. These are queries, not flash instructions. Check that
 
 ## Already collected (E001)
 
-`adb shell getprop`, `adb shell cat /proc/mounts`, `adb shell ls -l /dev/block/by-name/`, `adb shell uname -a`, `adb shell cat /proc/version`, `adb shell ls -R /vendor/etc/vintf/`, `adb shell cat /vendor/etc/vintf/manifest.xml`. The full getprop and mounts outputs contain private metadata; never publish raw. `/proc/cmdline`, `/proc/partitions` and `dmesg` denied; do not retry with elevated privileges.
+`adb shell getprop`, `adb shell cat /proc/mounts`, `adb shell ls -l /dev/block/by-name/`, `adb shell uname -a`, `adb shell cat /proc/version`, `adb shell ls -R /vendor/etc/vintf/`, `adb shell cat /vendor/etc/vintf/manifest.xml`. The full getprop and mounts outputs contain private metadata; never publish raw. `/proc/cmdline`, `/proc/partitions` and direct `dmesg` reads were denied; do not retry those commands with an elevated shell. E089 records the owner's separate request to use the standard `adb bugreport` diagnostic service. Its raw archive remains private, and only filtered metadata was recorded.
 
 ## Executed after E001
 
@@ -93,6 +93,22 @@ An empty property is unknown, not false. Treat HAL directory contents as invento
 The owner-supplied extracted tree is inventoried in [E003](../evidence/2026-12-02-huawei-source-tree.md). Keep it outside Git and treat its contents as untrusted. The extracted tree is enough for offline source inspection; archive-level filename and checksum are optional provenance details. Do not execute source scripts or claim buildability without a separately reviewed plan.
 
 Huawei's official open-source listing has an MLR-W09 HarmonyOS 4.3.0 package entry; see [E019](../evidence/2026-12-02-huawei-mlr-w09-source-listing.md). The listing does not establish that the extracted tree is that exact package or matches firmware `.118`.
+
+## Sanitized collector
+
+The cross-platform collector in `scripts/collect_readonly.py` has Bash and PowerShell launchers. It refuses multiple or non-ready ADB targets, verifies the expected model/device/build before collection, reads only allowlisted properties, `dumpsys display`, `getevent -lp` and fixed VINTF XML paths, then stops at permission denial. It records only parsed summaries and redacts common MAC, email, serial, account and user-ID patterns. It never writes raw ADB output or the device serial.
+
+Choose a new evidence label and an output directory outside the repository. The defaults target the owner's MLR-W09 build; another model or firmware requires explicit expected identity values. E094 records a successful capture on the owner's build. Empty/not-present paths stay visible in the output and do not count as parsed manifests.
+
+```sh
+bash scripts/collect_readonly.sh --evidence E095 --output-dir "$TMPDIR/matepad-mini-capture"
+```
+
+```powershell
+.\scripts\collect_readonly.ps1 --evidence E095 --output-dir "$env:TEMP\matepad-mini-capture"
+```
+
+The collector writes an E### Markdown and JSON pair. Review both artifacts before sharing; they contain selected build and HAL metadata, not raw logs. E097 records permission denial on the first suggested `/vendor/etc` pull; collection stopped before `/odm/etc`, `/vendor/lib64/hw` and `/vendor/firmware`.
 
 ## Journal format
 

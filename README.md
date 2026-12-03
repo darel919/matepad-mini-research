@@ -34,7 +34,7 @@ Treble and vendor separation are promising, not proof of GSI compatibility. Boot
 
 ## Read the research
 
-- [Research diary](journal/2026-12-02-initial-investigation.md) — first entry, including failed attempts.
+- [Research diary](journal/2026-12-02-initial-investigation.md) — first entry and subsequent dated updates.
 - [Device baseline](docs/device-baseline.md) — technical findings and uncertainties.
 - [Sources and prior art](docs/sources.md) — primary references and related work.
 - [Roadmap](docs/roadmap.md) — milestones with evidence gates.
@@ -111,6 +111,15 @@ Treble and vendor separation are promising, not proof of GSI compatibility. Boot
 - [Evidence E082](evidence/2026-12-03-huawei-panel-refresh-mode-screen.md) — the other source profiles with 90 Hz declarations have different resolutions; HX83121 remains a 1600×2560 candidate but its 90 Hz behavior is unexplained.
 - [Evidence E083](evidence/2026-12-03-mlr-w09-4.3.0.118/E083-power-supply-endpoint-inventory.md) — seven power-supply names are visible, but all `uevent` reads are denied and the source does not identify the running charger or fuel-gauge hardware.
 - [Evidence E084](evidence/2026-12-03-mlr-w09-4.3.0.118/E084-power-kernel-config-match.md) — all 118 screened power-related config symbols match the candidate defconfig, including several gauge and charger drivers; the fitted hardware remains unknown.
+- [Evidence E085](evidence/2026-12-03-huawei-opensource-archive-comparison.md) — the official source archive is checksum-verified, but case-colliding paths make the existing extraction incomplete; no stock boot, vbmeta or standalone DTB filenames were found.
+- [Evidence E086](evidence/2026-12-03-mlr-w09-4.3.0.118/E086-slot-property-cmdline-screen.md) — slot properties are empty and ordinary `/proc/cmdline` access is denied; the slot layout remains unknown.
+- [Evidence E087](evidence/2026-12-03-phh-android12-huawei-workaround-screen.md) — pinned PHH/TrebleDroid sources include older Huawei workarounds, but no Kirin 9010B or Maleoon 910 graphics support was found in the screened files.
+- [Evidence E088](evidence/2026-12-03-mlr-w09-4.3.0.118/E088-power-supply-type-permission.md) — ordinary access to the first single-value power-supply attribute was denied; the remaining attributes were not tried.
+- [Evidence E089](evidence/2026-12-03-mlr-w09-4.3.0.118/E089-readonly-bugreport-screen.md) — a private read-only bugreport repeats known GPU and Huawei AI service strings but does not establish HAL registration, driver binding or GSI support.
+- [Evidence E094](evidence/2026-12-03-mlr-w09-4.3.0.118/E094-readonly-collector-capture.md) — the guarded collector produced sanitized display, input and top-level VINTF summaries; its paired artifacts remain outside the repository.
+- [Evidence E095](evidence/2026-12-03-huawei-sibling-device-source-screen.md) — a grouped Pura 70 Pro source package shares 9,201 exact kernel files and 51 HVGR-named files with MLR-W09 source; kernel patch level and defconfig differ, and hardware compatibility remains unknown.
+- [Evidence E096](evidence/2026-12-03-android12-aosp-arm64-exp-manifest-screen.md) — the official Android 12 app-testing image matches 8/11 MLR-W09 required HAL tuples; three are absent, and this is not the signed compliance GSI.
+- [Evidence E097](evidence/2026-12-03-mlr-w09-4.3.0.118/E097-vendor-etc-pull-denial.md) — the guarded read-only pull of `/vendor/etc` was denied; the sequence stopped before other paths.
 - [Evidence E050](evidence/2026-12-03-mlr-w09-4.3.0.118/E050-devicetree-root-metadata.md) — readable device-tree root properties contained none of the known board/source markers; exact DTS correspondence remains unknown.
 - [Evidence E051](evidence/2026-12-03-mlr-w09-4.3.0.118/E051-devicetree-source-string-match.md) — neither live root property string occurs literally in the extracted tree's 8,273 DTS/DTSI files.
 - [Evidence E052](evidence/2026-12-03-mlr-w09-4.3.0.118/E052-devicetree-source-like-corpus-match.md) — neither live root property string occurs in 132,407 scanned source-like, configuration and documentation files.
