@@ -23,7 +23,7 @@
 
 **Observed:** A broader `keywords=MLR` query with `pageSize=100` returned six rows: the MLR-W09 HarmonyOS 4.3.0 package, plus MLR-AL00/AL10 packages for HarmonyOS 5.1.0, 6.0.0 and 6.1.0.
 
-**External:** The listing is on [Huawei's official Open Source Release Center](https://consumer.huawei.com/en/opensource/). The exact-model search page is [the MLR-W09 portal query](https://consumer.huawei.com/en/opensource/detail/?siteCode=worldwide&keywords=MLR-W09&fileType=openSourceSoftware&pageSize=10&curPage=1). The portal says to contact `mobile@huawei.com` for source requests or questions if a matching package cannot be found.
+**External:** The listing is on [Huawei's official Open Source Release Center](https://consumer.huawei.com/en/opensource/). The exact-model search page is [the MLR-W09 portal query](https://consumer.huawei.com/en/opensource/detail/?siteCode=worldwide&keywords=MLR-W09&fileType=openSourceSoftware&pageSize=10&curPage=1). The portal lists a source-request contact for questions if a matching package cannot be found.
 
 **Inference:** This is a substantially closer source lead than the platform-family-only identification in E003. It matches the MLR-W09 model and HarmonyOS 4.3.0 major line. The package title does not include firmware sub-build `.118`. The owner's extracted tree reports a generic phone software version `2026-03-18` and has no retained archive name or archive hash. The portal row is a plausible origin for that tree, but the tree-to-row match and exact correspondence to firmware `4.3.0.118(C301E3R1P2)` remain unverified.
 

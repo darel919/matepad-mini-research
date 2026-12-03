@@ -24,11 +24,11 @@ The existing MLR portal screen E019 also found HarmonyOS 5.1.0/6.0.0/6.1.0 packa
 
 **Observed:** Huawei's official support list identifies HBN-AL00 as Pura 70 Pro. The portal query `Pura 70 Pro` returned a grouped `HBN-AL00,HBN-AL10,HBN-AL80_HarmonyOS6.0.0` source row listed at 164.87 MB. The grouped source row is not isolated to one regional model.
 
-**Observed:** The Huawei-hosted grouped source archive is gzip-compressed tar, 172,880,776 bytes, SHA-256 `8d02a84cb811bc366be579bd4d7d475a20be41549708de71f27856b492dd621b`. Its inventory has 74,964 regular files, 13,530 directories and 80 symbolic links. The archive contains a Linux source subtree under `kernel/kernel/linux-5.10-lts/`, with `hisi_charlotte_defconfig`, `hisi_csv2_defconfig` and `hm_charlotte_overlay_defconfig`. The subtree Makefile reports Linux 5.10.97. E085's MLR-W09 archive reports Linux 5.10.43 and contains `merge_charlotte_defconfig`.
+**Observed:** The Huawei-hosted grouped source archive is gzip-compressed tar, 172,880,776 bytes, SHA-256 `8d02a84cb811bc366be579bd4d7d475a20be41549708de71f27856b492dd621b`. Its inventory has 74,964 regular files, 13,530 directories below the archive root, and 80 symbolic links. The archive contains a Linux source subtree under `kernel/kernel/linux-5.10-lts/`, with `hisi_charlotte_defconfig`, `hisi_csv2_defconfig` and `hm_charlotte_overlay_defconfig`. The subtree Makefile reports Linux 5.10.97. E085's MLR-W09 archive reports Linux 5.10.43 and contains `merge_charlotte_defconfig`.
 
-**Observed:** Comparing regular files at Pura prefix `kernel/kernel/linux-5.10-lts/` and MLR prefix `Code_Opensource/kernel/` after removing those prefixes produced 14,293 unique common relative paths. SHA-256 matched for 9,201 paths and differed for 5,092. Of 2,091 common `platform_source/` paths, 1,334 matched; of 6,925 common `drivers/` paths, 4,034 matched; of 319 common `drivers/gpu/` paths, 143 matched; and of 845 common `drivers/huawei_platform/` paths, 534 matched. These categories overlap. The path `arch/arm64/configs/` has different config filenames between the packages, so no same-path defconfig match was found.
+**Observed:** Comparing regular files at Pura prefix `kernel/kernel/linux-5.10-lts/` and MLR prefix `Code_Opensource/kernel/` after removing those prefixes produced 14,293 unique common relative paths. SHA-256 matched for 9,201 paths and differed for 5,092. Of 2,091 common `platform_source/` paths, 1,334 matched; of 6,925 common `drivers/` paths, 4,034 matched; of 319 common `drivers/gpu/` paths, 143 matched; and of 845 common `drivers/huawei_platform/` paths, 534 matched. These categories overlap. The path `arch/arm64/configs/` has different config filenames between the packages, so no same-path defconfig match was found. E108 independently re-fetched both archives and reproduced these counts with the guarded E106 comparator.
 
-**Observed:** The Pura archive has 241 regular kernel-subtree member names containing `hvgr`; the MLR archive has 222. Of 208 common HVGR-named relative paths, 51 files have identical SHA-256 and 157 differ. The Pura archive's member names include no `maleoon`, `kirin9010` or `9010b` strings; this is a filename-only result.
+**Observed:** The Pura archive has 241 regular kernel-subtree member names containing `hvgr`; the MLR archive has 222. Of 208 common HVGR-named relative paths, 51 files have identical SHA-256 and 157 differ. The Pura archive's member names include no `maleoon`, `kirin9010` or `9010b` strings; this is a filename-only result. E108 rechecked these path counts and the bounded filename search.
 
 **Observed:** Huawei's Pura 70 Pro specification names Kirin 9010; the base Pura 70 page names Kirin 9000S1. Huawei's MatePad Pro 13.2-inch specification names Kirin T92 and HarmonyOS 4.3. The connected MLR-W09's observed identifier is Kirin9010B / `Kirin9010B_csv2` (E001).
 
@@ -53,46 +53,28 @@ The existing MLR portal screen E019 also found HarmonyOS 5.1.0/6.0.0/6.1.0 packa
 - [Huawei model list](https://consumer.huawei.com/cn/support/content/zh-cn15927316/), accessed 2026-12-03; names MatePad Mini 8.8-inch / MLR-AL10, and MatePad Pro 11-inch / XYAO-W00.
 - [Huawei MLR-AL00/AL10 support list](https://consumer.huawei.com/cn/support/content/zh-cn16048049/), accessed 2026-12-03; lists HarmonyOS 5.1.0.106 or later for the cited feature.
 - [Huawei Pura 70 Pro support list](https://consumer.huawei.com/cn/support/content/zh-cn16048049/), accessed 2026-12-03; identifies HBN-AL00 as Pura 70 Pro.
+- [Huawei Open Source portal: Pura 70 Pro query](https://consumer.huawei.com/en/opensource/detail/?siteCode=worldwide&keywords=Pura%2070%20Pro&fileType=openSourceSoftware&pageSize=100&curPage=1), accessed 2026-12-03.
 - [Huawei Pura 70 Pro specifications](https://consumer.huawei.com/sa-en/phones/pura70-pro/specs/), accessed 2026-12-03.
 - [Huawei Pura 70 specifications](https://consumer.huawei.com/sa-en/phones/pura70/specs/), accessed 2026-12-03.
 - [Huawei MatePad Pro 13.2-inch specifications](https://consumer.huawei.com/uk/tablets/matepad-pro-13-2/specs/), accessed 2026-12-03.
 
 ## Reproduction
 
-The portal was queried with the same GET endpoint and request headers documented in [E019](2026-12-02-huawei-mlr-w09-source-listing.md), using `keywords=MLR-AL00`, `XYAO` and `Pura 70 Pro`, `pageSize=100`, and `curPage=1`. The curl requests exited successfully. A Python standard-library JSON parser printed only `fileName`, `fileIntroduce`, `fileVersion`, `fileSize` and `releaseDate`; portal record IDs and download URLs were excluded. The parsed row counts were 3, 1 and 1, respectively. For the Pura row, the parser passed the portal-provided HTTPS URL to curl only after checking its host ended in `.huawei.com`; HEAD returned HTTP 200 and a content length of 172,880,776 bytes. The subsequent download size matched that value.
+The portal was queried with the same GET endpoint and request headers documented in [E019](2026-12-02-huawei-mlr-w09-source-listing.md), using `keywords=MLR-AL00`, `XYAO` and `Pura 70 Pro`, `pageSize=100`, and `curPage=1`. The curl requests exited successfully. A Python standard-library JSON parser printed only `fileName`, `fileIntroduce`, `fileVersion`, `fileSize` and `releaseDate`; portal record IDs and download URLs were excluded. The parsed row counts were 3, 1 and 1, respectively. For the Pura row, the parser passed the portal-provided HTTPS URL to curl only after checking its host ended in `.huawei.com`; HEAD returned HTTP 200 and a content length of 172,880,776 bytes. E108 repeated the query and download, confirmed the same Huawei host and byte count, and matched the previously recorded SHA-256.
 
-The private archive's SHA-256 was computed with `shasum -a 256`; `file` identified gzip-compressed data. Python 3.14.4 `tarfile` streamed the archive to count regular files, directories and links and to inspect the three named defconfigs and kernel Makefile version fields. The source comparison normalized the prefixes shown under Observed and hashed regular-file contents with SHA-256. Duplicate normalized paths and unsafe relative paths were zero; symlinks were excluded. The comparison retained only counts and hashes, not source contents. This is the comparison logic, with archive paths supplied by the operator:
+The private archive's SHA-256 was computed with `shasum -a 256`; `file` identified gzip-compressed data. Python 3.14.4 `tarfile` streamed the archive to count regular files, directories and links and to inspect the three named defconfigs and kernel Makefile version fields. E108 rechecked the archive inventory and reran the source comparison with the guarded E106 tool. The archive has no unsafe or duplicate normalized member paths; symlinks were excluded from the regular-file comparison. The comparison retained only counts and hashes, not source contents. The original inline comparison used `member.name.lstrip('./')`, which can remove more than a single leading `./`, and did not reject unsafe or duplicate normalized paths. Use E106 for reproduction:
 
 ```sh
 PURA_ARCHIVE=/path/to/pura-source.archive
 MLR_ARCHIVE=/path/to/mlr-w09-source.archive
-python3 - "$PURA_ARCHIVE" "$MLR_ARCHIVE" <<'PY'
-import hashlib, posixpath, sys, tarfile
+python3 scripts/compare_archives.py \
+  --archive-a "$PURA_ARCHIVE" --prefix-a kernel/kernel/linux-5.10-lts/ \
+  --archive-b "$MLR_ARCHIVE" --prefix-b Code_Opensource/kernel/
 
-def scan(path, prefix):
-    files = {}
-    with tarfile.open(path, 'r:*') as archive:
-        for member in archive:
-            name = posixpath.normpath(member.name.lstrip('./'))
-            if not member.isfile() or not name.startswith(prefix):
-                continue
-            relative = name[len(prefix):]
-            stream = archive.extractfile(member)
-            digest = hashlib.sha256()
-            while block := stream.read(1024 * 1024):
-                digest.update(block)
-            files[relative] = (member.size, digest.digest())
-    return files
-
-pura = scan(sys.argv[1], 'kernel/kernel/linux-5.10-lts/')
-mlr = scan(sys.argv[2], 'Code_Opensource/kernel/')
-common = set(pura) & set(mlr)
-print('common', len(common), 'identical', sum(pura[p] == mlr[p] for p in common))
-for prefix in ('platform_source/', 'drivers/', 'drivers/gpu/', 'drivers/huawei_platform/'):
-    selected = [p for p in common if p.startswith(prefix)]
-    equal = sum(pura[p] == mlr[p] for p in selected)
-    print(prefix, len(selected), equal)
-PY
+python3 scripts/compare_archives.py \
+  --archive-a "$PURA_ARCHIVE" --prefix-a kernel/kernel/linux-5.10-lts/ \
+  --archive-b "$MLR_ARCHIVE" --prefix-b Code_Opensource/kernel/ \
+  --contains hvgr --list-identical
 ```
 
 The supplied source-tree search was:

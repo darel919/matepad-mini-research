@@ -1945,3 +1945,139 @@ See [E014](../evidence/2026-12-02-mlr-w09-4.3.0.118/E014-runtime-vintf-hidl-list
 **Not tested:** Artifact download or execution, formal `checkvintf`, VTS/CTS, GSI boot or device changes.
 
 **Next:** Retrieve only the standalone checker to private temporary storage, verify its file type and SHA-256, and inspect host requirements without running it. Continue checking public sources for the signed compliance-GSI artifact and assembled manifest.
+
+# 2026-12-03: Entry 101: Huawei framework dependency assessment
+
+**Goal:** G005, Huawei framework dependencies.
+
+**Method:** Audited the existing VINTF inventory, runtime `lshal`/XML observations, source-tree searches, graphics metadata and pinned PHH/TrebleDroid screens. Parsed E001's sanitized main vendor manifest TSV to count `vendor.huawei.*` declarations. A second GPT-6-luna (max) agent independently reviewed the evidence. No new tablet query or device action was performed.
+
+**Observed:** E001's main vendor manifest inventory has 115 declaration rows, including 86 `vendor.huawei.*` rows across 85 unique package names and 108 qualified interface/instance names. E014/E018 identify declared Huawei services, including AI `hiaiserver`, but do not identify framework callers. E100's `COMPATIBLE` result is for the separate `aosp_arm64-exp` app-testing image; the signed compliance GSI and the stock HarmonyOS framework were not checked by that result.
+
+**Assessment:** Eight E005 entries are mandatory for the captured VINTF contract and three are optional for VINTF matching. The app-testing image satisfies the mandatory entries and passes `checkvintf`. The three optional entries' associated feature criticality is unresolved. Boot, startup and feature criticality of the Huawei-specific service declarations are also unresolved because no complete framework caller graph or service dependency map is available. E087 finds older PHH/TrebleDroid Huawei workarounds but no Kirin 9010B/Maleoon 910 support in the screened sources.
+
+**Limitations:** The sanitized inventory covers only the main vendor manifest and does not prove that services run. The owner-supplied source extraction is incomplete and not tied exactly to firmware `.118`. No stock framework caller source, complete init/service map, or candidate GSI runtime result was available. No Huawei contact or device state change occurred.
+
+**Sources:** [E101](../evidence/2026-12-03-huawei-framework-dependency-assessment.md), [E001](../evidence/2026-12-02-mlr-w09-4.3.0.118/README.md), [E014](../evidence/2026-12-02-mlr-w09-4.3.0.118/E014-runtime-vintf-hidl-list.md), [E018](../evidence/2026-12-02-mlr-w09-4.3.0.118/E018-runtime-vintf-xml.md), [E087](../evidence/2026-12-03-phh-android12-huawei-workaround-screen.md), and [E100](../evidence/2026-12-03-android12-checkvintf-offline-result.md).
+
+**Next:** Compare candidate system architectures under G006, keeping boot authorization and runtime behavior explicitly unresolved.
+
+# 2026-12-03: Entry 102: Minimum viable GSI architecture
+
+**Goal:** G006, minimum viable GSI architecture.
+
+**Research question:** Which system image is the strongest Android 12 reference for future study while preserving the original Huawei kernel, vendor and ODM stack?
+
+**Method:** Compared AOSP GSI guidance and shared-system-image architecture with the official Android 12 app-testing VINTF result, pinned PHH/TrebleDroid source screens, LineageOS documentation and Andy Yan's public GSI listing. No image was downloaded, no source was built, and no tablet query or state change ran. A second GPT-6-luna (max) agent independently reviewed the comparison; no human review was recorded.
+
+**Observed:** The device reports Android 12/API 31, VNDK 31 and ARM64. E100's official `aosp_arm64-exp` app-testing image returned `COMPATIBLE` against captured vendor/ODM metadata. AOSP's Android 12 compliance GSI target is a distinct signed `gsi_arm64-user` image, which was not available through the checked routes. The screened community PHH sources contain older Huawei adaptations without evidence for Kirin 9010B/Maleoon 910. A public LineageOS 19.1/Android 12L artifact is explicitly marked `UNOFFICIAL` and has no MLR-W09 result.
+
+**Assessment:** Use Android 12 AOSP with the original Huawei kernel, vendor/ODM components and standard HAL providers as the main offline reference. Treat PHH/TrebleDroid as a source of possible targeted changes after a concrete failure is identified. Keep LineageOS 19.1 as a separate, unvalidated framework candidate and defer newer Android versions until the Android 12 baseline is understood. See [E102](../evidence/2026-12-03-minimum-viable-gsi-architecture.md).
+
+**Limitations:** The app-testing VINTF result does not establish signed compliance-GSI compatibility, boot, runtime service startup, graphics behavior or hardware acceleration. No boot authorization or verified model-specific recovery path is established. No compatibility shim is supported by current evidence.
+
+**Next:** Map the Maleoon 910/HVGR graphics stack from available source and safe runtime metadata under G007. Keep any boot experiment off the owner's tablet while authorization and recovery remain unresolved.
+
+# 2026-12-03: Entry 103: Maleoon 910 and HVGR graphics stack
+
+**Goal:** G007, graphics-stack compatibility.
+
+**Research question:** Does the available evidence make reuse of the stock Huawei graphics implementation under Android 12 technically plausible, and which checks are still missing?
+
+**Method:** Re-read E070-E076 and E087, inspected the supplied kernel Kbuild and defconfig as text, checked the source tree and research checkout for available `.so` files, and reviewed AOSP graphics/VNDK sources plus the Khronos conformance list. A guarded ADB query checked only `/vendor/lib64/egl` and `/vendor/lib/egl` after verifying the exact model/device/build properties. It discarded the serial and unfiltered output. A second GPT-6-luna (max) agent independently audited the source and evidence. No human review was recorded.
+
+**Tools:** Android Debug Bridge 1.0.41 / platform-tools 37.0.1-15733141, Python 3.14.4, Git 2.54.0, curl 8.7.1, macOS 27.2.1.
+
+**Observed:** The candidate source Kbuild maps `CONFIG_HVGR_V2XX` to the `hvgr_v200` directory and builds the `hvgr_kmd_v2xx` composite object. It sets B265 as the driver version string returned to userspace by ioctl. E070/E071 record the matching live HVGR v2xx/`hvgr_v200` markers and Maleoon 910/OpenGL ES 3.2/B265 renderer string. The platform selector `p0000301` selects SMC/FFA and platform support sources but has no screened mapping to a named GPU IP. The new read-only EGL-directory query found `libGLES_v200.so` in both 32-bit and 64-bit vendor EGL directories. E072 lists `vulkan.hvgr_v200.so`, `gralloc.Kirin9010B.so`, `gralloc.default.so` and `hwcomposer.Kirin9010B.so` under vendor hardware-library directories. The supplied tree has no `.so` files under `vendor`, and the research checkout contains no `.so` or `.elf` file for matching graphics ELF analysis.
+
+**External:** Android 12 VNDK documentation identifies EGL/GLES and Vulkan vendor drivers as SP-HALs, restricts their dependencies to LL-NDK/VNDK-SP, and provides the `sphal` linker namespace. Pinned Android 12 sources show compatible GLES/Vulkan naming and vendor search paths. Khronos lists a Maleoon 910 Vulkan 1.3 configuration on Kirin 9000S/HarmonyOS 4.0, which is separate from the target device. The unauthenticated Mesa blob-search API returned HTTP 401 for three exact terms; this is a search limit, not proof of absent support.
+
+**Assessment:** Stock graphics reuse is plausible at the Android 12 architecture level because the VNDK baseline, standard graphics interfaces, library naming and AOSP search paths align. Hardware acceleration remains unknown. No ELF dependency graph, successful driver load, composer/allocator runtime behavior or graphics workload was tested. Huawei `IHwcInterface` callers remain unresolved.
+
+**Sources:** [E103](../evidence/2026-12-03-maleoon-hvgr-graphics-stack-assessment.md), [E001](../evidence/2026-12-02-mlr-w09-4.3.0.118/README.md), [E070](../evidence/2026-12-03-mlr-w09-4.3.0.118/E070-live-hvgr-gpu-match.md), [E071](../evidence/2026-12-03-mlr-w09-4.3.0.118/E071-surfaceflinger-gpu-renderer.md), [E072](../evidence/2026-12-03-mlr-w09-4.3.0.118/E072-vendor-graphics-library-names.md), [E074](../evidence/2026-12-03-mlr-w09-4.3.0.118/E074-vulkan-loader-name-and-map-access.md), [E076](../evidence/2026-12-03-mlr-w09-4.3.0.118/E076-live-vulkan-sphal-search-paths.md), and [E087](../evidence/2026-12-03-phh-android12-huawei-workaround-screen.md).
+
+**Next:** Continue with G008's offline source-integrity and reproducible kernel-build feasibility work. Do not claim bootability or change the tablet's state.
+
+# 2026-12-03: Entry 104: Kernel build feasibility
+
+**Goal:** G008, compile a candidate kernel artifact without deploying it.
+
+**Method:** Streamed the checksum-verified MLR-W09 source archive to inspect README, Makefile and build-config text; reviewed E003/E037/E039/E041/E062/E069/E085 and official AOSP prebuilt metadata. A separate GPT-6-luna (max) agent independently reviewed candidate build paths. No files were extracted or executed, no compiler was downloaded, and no device query or build ran.
+
+**Observed:** The package README names Clang r353983c and Android GCC 4.9, while the kernel Makefile's default branch selects LLVM and clang-r416183b1; `build.config.common` names r416183b, and `build.config.aarch64` supplies GNU cross prefixes. The archive lacks `build.config.charlotte`, the Android build wrapper, and the Makefile's expected Linux LZ4 tool path. The defconfig selects `Image.lz4`, while README notes name `Image.gz` and `zImage`. The official AOSP entries confirm the named compiler/toolchain directories exist but do not reconcile Huawei's instructions. See [E104](../evidence/2026-12-03-kernel-build-feasibility.md).
+
+**Assessment:** A source-level candidate recipe can be described, but the exact compiler/cross-tools, Linux LZ4, Docker storage and packaged image target remain unresolved. The existing APFS extraction cannot represent the archive's case collisions and must not be used. G008 remains open; no kernel artifact has been compiled.
+
+**Next:** Pin the source-consistent tools and verify Linux workspace capacity before attempting an isolated candidate-only build. Keep the original extraction and tablet untouched.
+
+# 2026-12-03: Entry 105: Huawei platform and HVGR lineage
+
+**Goal:** G009, correlate related Huawei platforms without assuming board compatibility.
+
+**Method:** Revalidated the MLR-W09 and Pura source archive hashes, fetched the Huawei-listed combined MLR-AL00/AL10 HarmonyOS 5.1.0 source archive from the validated official download host, and compared archive members/configs using the new standard-library script. Scans were read-only; archives were not extracted or built. No device was queried.
+
+**Observed:** The MLR-AL00/AL10 archive is 150,448,700 bytes with a locally computed SHA-256 of `e37a06e1f828039356bb4dc91355c6afde6a2aa31813d230aca3a0fdbdf44c7a`. Its Linux 5.10.97 source shares 12,551 identical files among 14,516 common paths with MLR-W09's Linux 5.10.43 source. The MLR Kbuild files and all 25 compared HVGR config assignments are identical; 192 of 217 common HVGR-named paths match. Pura 70 Pro's grouped source archive provides a later B289 selector and 51 exact HVGR-named file matches with MLR-W09. E105 lists shared queue, timeline and soft-job headers as source references and records the missing sibling DTS and Android HAL implementation evidence.
+
+**Assessment:** G009's matrix, source-similarity report, driver-lineage map and bounded reference opportunities are documented. These facts support software source lineage, not a SoC, board, binary or firmware `.118` match. The first separate Luna review asked to keep G009 open because E095 lacked named reusable components and file/hash lists; E105 adds both and awaits a recheck.
+
+**Sources:** [E105](../evidence/2026-12-03-huawei-platform-lineage.md), [E095](../evidence/2026-12-03-huawei-sibling-device-source-screen.md), and [E085](../evidence/2026-12-03-huawei-opensource-archive-comparison.md).
+
+**Next:** Independently review E105's new comparisons and keep all hardware compatibility unknown unless direct evidence becomes available.
+
+# 2026-12-03: Entry 106: Archive/config comparison tool
+
+**Goal:** G010, improve research automation for justified offline comparisons.
+
+**Method:** Added [`scripts/compare_archives.py`](../scripts/compare_archives.py) to stream case-sensitive regular-file comparisons and optional kernel config assignments from two tar archives. Added synthetic tests for hash comparisons, case-sensitive paths, symlink exclusion, unsafe/duplicate paths and config values.
+
+**Observed:** The new comparator's seven focused tests passed. `python3 -m unittest discover -s scripts -v` passed all 12 script tests, and `py_compile` exited 0 for the comparator and test file. The tool reproduced the G009 archive/config counts and emitted the 51 and 192 exact HVGR path/hash lists without extracting or executing archive members. See [E106](../evidence/2026-12-03-source-archive-comparator.md).
+
+**Limitations:** The comparator does not authenticate archives, inspect licenses, resolve Kconfig defaults, compare device-tree semantics, or infer compatibility. VINTF, firmware inventory, ELF dependency and broader provenance/privacy tooling remain unfinished.
+
+**Next:** Request a separate code/evidence review for E105/E106. Continue G012 only if new direct firmware/device-tree evidence or a focused read-only question can identify a specific peripheral binding.
+
+# 2026-12-03: Entry 107: Candidate kernel build
+
+**Goal:** G008, compile a candidate kernel from the checksum-verified Huawei source archive without deploying it.
+
+**Method:** Used a case-sensitive extraction of the E085 archive and an offline Linux/amd64 container on the ARM64 host. Source and AOSP Clang mounts were read-only; only the separate output directory was writable. The build used the default Clang `r416183b1` branch, GNU cross-compilers 12.2.0 and LZ4 1.9.4. The container had 2 CPUs and 3 GiB memory. See [E107](../evidence/2026-12-03-kernel-build-result.md) for command arguments, archive hashes, artifact hashes and limitations.
+
+**Observed:** `merge_charlotte_defconfig` exited 0 and selected `CONFIG_ARM64_LZ4=y` and `CONFIG_HVGR_V2XX=y`. The output tree contains ARM64 `Image`, `Image.lz4` and `vmlinux` artifacts. The original build log ended during compilation, and its `make` exit code was lost when Docker removed the one-shot container. A later invocation of the same `Image.lz4` target returned exit 0 against the populated output tree. It performed generated-file checks and did not run a clean rebuild. The LZ4 payload decodes to bytes identical to `Image`; the generic LZ4 CLI returns 1 because the kernel recipe appends the uncompressed size footer.
+
+**Assessment:** G008's candidate compilation criterion is met. The exact source-to-firmware relationship, clean reproducibility, Huawei packaging input and bootability remain unknown. The build emitted Kconfig and compiler warnings. No image was packaged or sent to a device.
+
+**Next:** Keep the candidate in private storage. Continue with offline boot-packaging source references and leave device boot testing out of scope.
+
+# 2026-12-03: Entry 108: Independent archive comparison audit
+
+**Goal:** G011, independently check the MLR-W09, MLR-AL00/AL10 and Pura source comparisons.
+
+**Method:** A separate GPT-6-luna (max) reviewer flagged that E095's one-off example used `member.name.lstrip('./')` and did not enforce unsafe-path or duplicate checks. The three Huawei archives were re-fetched from the official listing to private storage, checked against the previously recorded byte sizes and SHA-256 values, and compared with the guarded E106 tool. No archive member was extracted or executed. The reviewer did not edit files or rerun tests.
+
+**Observed:** All three downloads returned HTTP 200 from `download-c1.huawei.com` and matched E085/E095/E105 hashes. E106 reproduced all kernel-path, HVGR and defconfig counts. Its regenerated identical-file sets match both committed HVGR TSVs exactly. The recheck also confirmed the five named HVGR interface headers are byte-identical across the three archives; the timeline header is under `hvgr_v200/apicmd/`. Pura's inventory has 13,530 directories below the archive root, matching E095's earlier count.
+
+**Correction:** Removed the unsafe inline comparison example from E095 and replaced it with E106 commands. The scan found no unsafe or duplicate normalized paths in these archive byte sets. No numeric disagreement remains. The comparator implementation and seven test definitions had no material review findings; E106 records prior test passes.
+
+**Assessment:** G009's source-comparison counts are independently reproduced. This establishes source-level overlap for the three downloaded archives. Sibling archive publisher checksums, physical board mapping, fitted components and binary compatibility remain unknown. G011 is complete for the current research cycle; later major conclusions need their own review.
+
+**Sources:** [E108](../evidence/2026-12-03-independent-source-comparison-audit.md), [E095](../evidence/2026-12-03-huawei-sibling-device-source-screen.md), [E105](../evidence/2026-12-03-huawei-platform-lineage.md) and [E106](../evidence/2026-12-03-source-archive-comparator.md).
+
+**Next:** Use the guarded E106 comparator for subsequent archive reviews and preserve hardware compatibility as unknown.
+
+# 2026-12-03: Entry 109: Markdown evidence-link validator
+
+**Goal:** G010, add a reproducible check for local evidence and documentation links.
+
+**Research question:** Can local inline Markdown links be checked for missing paths, case mismatches and repository escapes without adding a dependency?
+
+**Method:** Added [`scripts/validate_evidence_links.py`](../scripts/validate_evidence_links.py) and eleven synthetic-fixture tests. The standard-library tool scans root Markdown plus `docs/`, `evidence/` and `journal/`; it ignores fenced, indented and inline code, and parses balanced, escaped and multiline destinations. A separate GPT-6-luna (max) agent reviewed the implementation and test cases. No device was queried.
+
+**Tools:** Python 3.14.4, standard library, Git.
+
+**Observed:** The eleven focused tests and all 23 tests in `scripts/` passed. `py_compile` and `git diff --check` exited 0. The validator scanned 107 Markdown files and reported no broken inline local links. It checks supported paths and exact case but does not validate reference-style links, raw HTML, fragment targets, external URLs or full CommonMark behavior. See [E109](../evidence/2026-12-03-markdown-evidence-link-validator.md).
+
+**Independent review:** The reviewer identified code-block parsing, multiline/balanced destinations and Markdown coverage gaps in the first draft. Later reviews also identified escaped punctuation, indented paragraph continuations, escaped URI classification and list-item fences. The implementation and fixtures were updated for each finding. The final review found no remaining material issue in the reviewed fixes; the reviewer did not edit files or rerun tests.
+
+**Assessment:** The supported inline-link subset passes across the current documented scope. This does not establish that every rendered Markdown link is valid.
+
+**Next:** Prioritize the remaining G010 tools by safe input availability and evidence value. Keep unavailable firmware and vendor graphics binaries as unknowns; do not query or modify the tablet to fill those gaps.

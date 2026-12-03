@@ -14,6 +14,8 @@
 
 **Observed:** `dumpsys SurfaceFlinger` exited 0 and returned 161,864 bytes with no stderr. The in-memory filter found one graphics line: `GLES: HUAWEI, Maleoon 910, OpenGL ES 3.2 B265.<suffix omitted>`. The hash-like driver suffix was not retained here. The candidate source sets `HVGR_RELEASE_NAME ?= "B265"` in `kernel/drivers/gpu/hisi/kmd/Kbuild`.
 
+The same Kbuild describes `HVGR_RELEASE_NAME` as the driver version string returned to userspace through an ioctl. This strengthens the B265 source/runtime correlation but does not identify the physical GPU IP or prove that this tree matches firmware `.118`.
+
 The live `CONFIG_HVGR_PLATFORM_NAME="p0000301"` also matches the candidate defconfig. A tree search found the selector in that defconfig and the main and platform Kbuild files. The platform Kbuild uses it to select SMC/FFA source files; the searched source text does not map the selector to the `Maleoon 910` renderer label.
 
 An exact text search for `ro.hardware.vulkan`, `higpu.v200` and `hvgr_v200` under the extracted tree's `external` and `vendor` directories returned no matches. This screen does not cover binary contents or differently named userspace driver files.

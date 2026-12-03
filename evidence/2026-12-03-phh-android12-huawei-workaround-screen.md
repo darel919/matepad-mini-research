@@ -22,7 +22,7 @@
 
 **Inference:** Public PHH/TrebleDroid sources show Huawei compatibility work for older devices, but this screen found no implementation specific to Kirin 9010B or Maleoon 910. The historical SurfaceFlinger patch addresses damage-region semantics. It does not provide a Kirin 9010B GPU driver, gralloc, composer or VINTF closure. The app's overlay toggle also does not establish that those vendor components work under a GSI.
 
-**Unknown:** Whether another PHH build manifest or downstream patch set carries additional Huawei support; the final GSI framework manifest and `checkvintf` result; and whether MLR-W09 vendor graphics components can run with any Android 12 GSI.
+**Unknown:** Whether another PHH build manifest or downstream patch set carries additional Huawei support; the final manifest and compatibility result for the signed `gsi_arm64-user` target or a PHH-specific product; and whether MLR-W09 vendor graphics components can run with any Android 12 GSI. E100's formal result covers the separate `aosp_arm64-exp` app-testing image only.
 
 **Not tested:** Building PHH sources, applying historical patches, GSI boot, graphics workloads, VINTF checking, or device changes.
 
