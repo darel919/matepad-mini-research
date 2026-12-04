@@ -10,6 +10,8 @@ Owner-authorized ADB only. These are queries, not flash instructions. Check that
 
 On 2026-12-02, the owner authorized a read-only probe of the connected MLR-W09. `ro.boot.slot_suffix`, `ro.boot.slot`, `ro.virtual_ab.enabled`, `ro.virtual_ab.compression.enabled` and `ro.build.ab_update` returned empty strings; `ro.product.ab_ota_partitions` returned `system`. See [E002](../evidence/2026-12-02-mlr-w09-4.3.0.118/E002-ota-slot-metadata.md) for sanitized output and provenance. Empty properties remain unknown, not false.
 
+On 2026-12-04, the same owner-authorized read-only scope was used after an exact MLR-W09/HWMLR/firmware guard to read `ro.bootloader`. The property was nonempty, but none of the selected bootloader-related markers matched; the raw value and serial were not retained. See [E159](../evidence/2026-12-04-mlr-w09-ro-bootloader-property-screen.md). This does not identify the bootloader or establish U-Boot use.
+
 The running kernel also exposed `/proc/config.gz` to ordinary ADB shell. A filtered read confirmed selected Android, Kirin F2FS, EROFS, dm-verity, dm-snapshot and DPU version flags also present in the candidate defconfig. See [E004](../evidence/2026-12-02-mlr-w09-4.3.0.118/E004-live-kernel-config.md); the full config was not saved.
 
 A later filtered read confirmed matching Huawei THP and display flags in the live config and candidate defconfig. `/sys/class/input` listed input nodes, but ordinary ADB could not read their `name` attributes, so the physical touch controller remains unidentified. See [E011](../evidence/2026-12-02-mlr-w09-4.3.0.118/E011-touch-display-config.md). No alternate access path was tried.

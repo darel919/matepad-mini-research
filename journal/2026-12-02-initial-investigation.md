@@ -2213,3 +2213,920 @@ See [E014](../evidence/2026-12-02-mlr-w09-4.3.0.118/E014-runtime-vintf-hidl-list
 **Inference:** Docker no longer has a container object from which the original host mount paths can be read. This does not establish that the private input files are absent elsewhere.
 
 **Next:** If the preserved paths become available, verify the recorded source and Clang hashes, capture exact cross-tool and LZ4 hashes, and then build into a fresh output directory while keeping E107's candidate read-only.
+
+# 2026-12-04: Entry 117: G008 clean artifact rebuild
+
+**Goal:** G008, verify whether a clean build from the public source can reproduce E107's kernel artifacts.
+
+**Research question:** Do the recorded kernel outputs reproduce with the exact Huawei source archive and an immutable official AOSP Clang tree?
+
+**Method:** Re-fetched Huawei's MLR-W09 HarmonyOS 4.3.0 archive through its official portal and confirmed that its 612,454,394-byte SHA-256 matches E085. Retrieved the AOSP `clang-r416183b1` archive at pinned Gitiles commit `42276f8be3ab82a9a71957ca4943872498bdcdee`. Its SHA-256 differs from E107's compiler archive, so this run used it as an alternate package. Extracted only the kernel subtree and the Clang tree into a private case-sensitive APFS image. The first defconfig attempt exited 2 because the read-only container had no writable `/tmp`; the retry used a fresh output directory and a 512 MiB `/tmp` tmpfs. Source and toolchain mounts stayed read-only. The build ran with no network access and no device queries.
+
+**Tools:** macOS 27.2.1 build 26B131, Docker 29.10.1, curl 8.7.1, Python 3.14.4; Linux/amd64 image `sha256:3353b5a3491975aa1dffd8dd4f11da21ff5dd25e7c018d40c77a39d01adf51bf`. A separate GPT-6-luna (max) agent reviewed the alternate-package experiment.
+
+**Observed:** Defconfig and the clean `Image.lz4 -j2` build exited 0. The `.config`, `Image`, `Image.lz4`, and `vmlinux` hashes all match E107 exactly. E117 records the full input digests, tool binary hashes, commands, output sizes, and limits.
+
+**Independent review:** The Luna reviewer agreed that matching outputs establish artifact-level reproducibility from the pinned official tree. They do not establish that the alternate archive is byte-identical to E107's missing archive or recover E107's lost make exit status.
+
+**Inference:** At Entry 117, the original Clang archive identity was unresolved because the pinned archive hash differed from E107. E149 later recovers an archive with E107's exact digest and verifies E117's extracted compiler-tree equivalence; the artifact-level reproduction remains confirmed.
+
+**Limitations:** This run does not verify that the Huawei source matches firmware `4.3.0.118(C301E3R1P2)`, identify the image consumed by Huawei's packaging, or test bootability. No image was packaged or sent to a device. Compiler and linker warnings remain in the private build log.
+
+**Next:** E149 later resolves the local Clang archive identity and compiler-tree equivalence. Keep the exact firmware mapping and packaging input unknown; resume those links only if a verifiable package locator or source-to-firmware record appears. Keep this candidate off the tablet.
+
+# 2026-12-04: Entry 118: G008 source-to-firmware and packaging screen
+
+**Goal:** G008, determine whether the public source archive identifies the exact firmware build or its kernel packaging input.
+
+**Research question:** Does the complete official MLR-W09 HarmonyOS 4.3.0 archive text link to firmware `4.3.0.118(C301E3R1P2)` or identify the non-kernel image consumed by packaging?
+
+**Method:** Queried Huawei's public portal for MLR-W09, streamed the unique HarmonyOS 4.3.0 archive through a read-only tar parser, and required its full size and SHA-256 to match E085. Scanned text-like archive members for both exact firmware identifiers, then scanned non-kernel text for candidate image and packaging tokens. The archive was not written to disk or extracted; no member was executed and no device was queried.
+
+**Tools:** macOS 27.2.1, curl 8.7.1, Python 3.14.4 standard library. A separate GPT-6-luna (max) reviewer checked the archive counts and packaging interpretation; no human validation was recorded.
+
+**Observed:** The unique portal row reports `MLR-W09_ HarmonyOS4.3.0` and `HarmonyOS4.3.0`. The archive matched E085 at 612,454,394 bytes and SHA-256 `1ce0f92049ccfad0e8e5ca2cd5d6713b2b55c90ace24062fe48d0dd16cdb95d8`. The full text scan examined 152,259 regular files, skipped 1,992 NUL-containing files, and found no firmware identifier. The non-kernel scan found no `Image.lz4` or `KBUILD_IMAGE` references and no screened target references under `vendor`; `Image.gz`, `zImage`, `mkbootimg`, and `bootimage` hits under `external` are generic source/test/documentation occurrences. The two package README files retain their conflicting `Image.gz` and `zImage` names. See [E118](../evidence/2026-12-04-g008-source-firmware-packaging-screen.md).
+
+**Independent review:** The Luna reviewer confirmed the archive counts against E085 and found no privacy issue or overclaim. Generic substring matches do not establish the MLR-W09 packaging input.
+
+**Inference:** The official archive's text does not identify the source revision for firmware `.118` or the kernel image consumed by Huawei's package build. This does not exclude mappings in binary or generated metadata, build infrastructure outside the archive, or other unavailable sources.
+
+**Limitations:** No firmware archive or boot-image packaging flow was available for comparison. No packaging, booting, or device operation was performed.
+
+**Next:** Keep the candidate un-packaged and off the tablet. Continue with a separate firmware/build-manifest source only if a public, verifiable input becomes available; do not repeat denied device reads.
+
+# 2026-12-04: Entry 119: G012 Anatel public listing access screen
+
+**Goal:** G012, determine whether the exact-model Anatel certification record exposes evidence about fitted radio components.
+
+**Research question:** Does Anatel's Mosaico public product-listing route expose the MLR-W09 record or an associated technical report to an unauthenticated request?
+
+**Method:** Read Anatel's official service page and made one curl invocation to the official Mosaico public listing URL with redirect following enabled. It may have issued multiple GETs. No form fields were submitted, no login was attempted, and no credentials were provided. No personal data or device identifiers were used.
+
+**Tools:** Browser-backed search/open (version not exposed), curl 8.7.1.
+
+**Observed:** The browser tool could not open the Mosaico route. Curl exited 0; after redirect following, its final response was HTTP 200 with a 6,129-byte body titled `Entrar em internet` and one generic login form containing `credentialId`, `login`, `password`, and `username` fields. It did not expose the product-search form, the MLR-W09 record, or a technical report. The effective URL was not captured. The official gov.br Anatel service page describes the certification/homologation service and links to Anatel systems. See [E119](../evidence/2026-12-04-anatel-public-record-access-screen.md).
+
+**Inference:** The listing route did not provide a public search result in this unauthenticated request. This does not establish whether the record or report is unavailable elsewhere or whether the route was temporarily redirected.
+
+**Independent review:** A separate GPT-6-luna (max) reviewer confirmed that the parser matches the sanitized output and the interpretation leaves report availability unknown. It noted that redirect following may issue multiple GETs and that the final response cannot be attributed to the original URL because the effective URL was not captured. E119 and this entry were updated to state that limit. No human validation was recorded.
+
+**Limitations:** No query was submitted; the exact-model conformity report and any attachments remain uninspected. E115's public Anatel dataset remains the verified source for the approval row, without any chip/module/driver field.
+
+**Next:** Keep G012 unresolved. Revisit only if the report or record becomes accessible through an unauthenticated public source, or exact-model firmware/device-tree evidence becomes available. Do not use credentials or repeat denied device reads.
+
+# 2026-12-04: Entry 120: Kernel subtree license-marker inventory
+
+**Goal:** Phase 1 source inventory, establish the file-level SPDX and license/notice filename markers in the exact official kernel source archive.
+
+**Research question:** What license and notice markers appear in the checksum-matched MLR-W09 kernel subtree when case-colliding archive paths remain distinct?
+
+**Method:** Queried Huawei's public MLR-W09 source listing, downloaded its one HarmonyOS 4.3.0 archive row to a private temporary file, and required its 612,454,394-byte size and SHA-256 to match E085. The first inline scan used incorrectly escaped SPDX and NUL patterns; its counts were discarded. The corrected scan re-fetched the archive, verified the same digest, streamed exact tar members without extracting or executing them, and removed the temporary file afterward.
+
+**Tools:** macOS 27.2.1, curl 8.7.1 with SecureTransport/LibreSSL 3.3.6, Python 3.14.4 standard library. No device queries ran.
+
+**Observed:** The archive matched E085 at SHA-256 `1ce0f92049ccfad0e8e5ca2cd5d6713b2b55c90ace24062fe48d0dd16cdb95d8`. The kernel subtree has 89,679 regular files, 7,981 directories below `kernel/`, and 13 case-fold collision groups. The corrected scan found 18 NUL-containing files; among the 89,661 other files, 57,965 have an `SPDX-License-Identifier` line in their first 65,536 bytes and 31,696 do not. A filename-only screen found 13 license/notice candidates. E120 lists the paths and method details.
+
+**Independent review:** A separate GPT-6-luna (max) reviewer confirmed the count arithmetic, exact-path collision scope, and bounded marker interpretation. It found no claim that the scan establishes license coverage or redistribution rights. No human validation was recorded.
+
+**Inference:** The files without a header marker need component or directory-level review to determine applicable terms. Marker counts do not establish that files lack a license or that redistribution obligations are satisfied.
+
+**Limitations:** No license text was interpreted, no component attribution was performed, and no legal or redistribution determination was made. E008's extracted-tree count is 12 kernel filename matches; it did not retain enough path detail to reconcile the 13 matches from the exact archive. No human validation was recorded.
+
+**Next:** Keep the full component/license notice review open before redistribution. See [E120](../evidence/2026-12-04-kernel-license-marker-inventory.md).
+
+# 2026-12-04: Entry 121: G010 VINTF system-manifest tuple comparison
+
+**Goal:** G010, apply the current VINTF tuple comparator to a retained MLR-W09 system manifest and the available official Android 12 app-testing image.
+
+**Research question:** Do the top-level system manifests declare the same normalized HAL tuple set?
+
+**Method:** Reverified the private `aosp_arm64-exp` ZIP against E065 and its `system.img` against E096. Read `/etc/vintf/manifest.xml` from the ext4 image with `debugfs` in read-only mode. Parsed it and a retained private candidate at `device/system/etc/vintf/manifest.xml` with the current `collect_readonly.parse_vintf`, then compared the summaries with `compare_vintf.compare_summaries`. No new ADB query ran and no raw XML was copied into the repository.
+
+**Tools:** Python 3.14.4 standard library, e2fsprogs `debugfs` 1.47.4, macOS 27.2.1. The comparison wrapper exited 0. No test suite ran.
+
+**Observed:** Both documents parse to root type `framework`, root version `4.0`, and 16 normalized tuples. The comparator returned 16 shared tuples, zero unique tuples on either side, and no root metadata differences. The private candidate was 3,004 bytes with SHA-256 `7649f44f4d86cf8362ffec88f3e143f0b6c5827ff8641e6db91fbc97ce5016aa`. Its 16 tuple rows and stored root fields match E094's sanitized system-manifest summary. E094 omits the current schema's `format` and `instance_kind` fields, and it did not record the private XML digest. E121 records that limitation.
+
+**Inference:** The retained device-side candidate and the app-testing image root system manifest have the same normalized tuple set. This does not check all image manifest fragments or libvintf compatibility; E100 remains the formal app-image compatibility result.
+
+**Independent review:** A separate GPT-6-luna (max) reviewer found no actionable issues. It confirmed that the comparison covers only the two root manifests, the conclusion stays within the normalized tuple set, and E121 discloses the candidate's limited link to E094. The reviewer made no edits. No human validation was recorded.
+
+**Limitations:** E094's schema cannot serve as a direct `compare_summaries` input because it lacks two tuple fields. The candidate's relationship to E094 is supported by path and field equality, not by a retained digest. The comparison is limited to two top-level files. It does not establish compatibility of the signed `gsi_arm64-user` image, whose manifest remains unknown.
+
+**Next:** Keep using complete XML inputs for E114. Leave the signed compliance-target manifest, firmware inventory and vendor ELF dependency analysis open. See [E121](../evidence/2026-12-04-vintf-system-manifest-tuple-comparison.md).
+
+# 2026-12-04: Entry 122: G010 stock GLES ELF dependency screen
+
+**Goal:** G010 and G007, record static dependencies for the named stock MLR-W09 GLES library.
+
+**Research question:** What ELF identity and dynamic dependencies does `/vendor/lib64/egl/libGLES_v200.so` declare?
+
+**Method:** Checked the ADB device list and required exactly one connected device. Compared model, device, display ID and incremental build against E094. Streamed only the named GLES library with read-only `adb exec-out cat` to a private mode-0600 file. Ran GNU `readelf` on the file; never executed the binary. The file and tool output remain outside Git.
+
+**Tools:** ADB 1.0.41 / platform-tools 37.0.1-15733141; GNU `readelf` 2.47.20260726; Python 3.14.4; macOS 27.2.1. Homebrew installed `binutils` 2.47 and upgraded its `lz4` and `zstd` dependencies. No repository dependency changed.
+
+**Observed:** One connected device matched all four recorded MLR-W09 identity properties. The read-only stream exited 0 and returned a 6,875,640-byte file with SHA-256 `2b49bd99d87ed0c89fe21d3307c3d582fc0faebd03f399764280060ccd2ced2e`. `readelf -h -d -V --wide` exited 0 with empty stderr. The file is ELF64 little-endian AArch64 `DYN`, with SONAME `libGLES_v200.so`, no RPATH/RUNPATH tag, and 15 `DT_NEEDED` libraries. E122 lists them. Its version-needs section names five libraries and five version labels.
+
+**Inference:** This records the stock GLES library's static dependency declarations. It does not establish dependency availability or linker-namespace compatibility on Android 12.
+
+**Independent review:** A separate GPT-6-luna (max) reviewer confirmed the ADB guard, read-only capture, private handling and ELF metadata. It requested clearer time-scoping for E103's earlier no-ELF statements and a more precise README summary of the unresolved dependency questions. Those edits were made. No reviewer edits or human validation were recorded.
+
+**Limitations:** The inventory covers one library and its version-needs metadata. Imported symbols, dependency locations, `sphal` namespace admission, runtime loading, graphics workloads and GSI behavior remain unchecked. No project test suite ran because this step changed no code.
+
+**Next:** Compare the `DT_NEEDED` and version-needs entries with Android 12 LL-NDK/VNDK-SP and `sphal` definitions. Keep the vendor binary private. See [E122](../evidence/2026-12-04-stock-gles-elf-dependency-screen.md).
+
+# 2026-12-04: Entry 123: G010 stock GLES VNDK name mapping
+
+**Goal:** G010 and G007, compare the E122 stock GLES dependency names with Android 12 VNDK 31 source lists and the GSI `sphal` namespace links.
+
+**Research question:** Which E122 dependency names occur in LLNDK, VNDK-SP, or VNDK-core ARM64 inventories, and how does the pinned GSI source link those classes?
+
+**Method:** Reused only the dependency names recorded in E122. `git ls-remote` pinned `platform/prebuilts/vndk/v31` `HEAD`; Gitiles directory JSON was fetched and exact blob-name sets were intersected with E122's list. Retrieved the pinned Android 12 GSI `sphal.cc`, base64-decoded it in memory, and inspected its `ctx.IsVndkAvailable()` branches. No device query or binary fetch ran. An initial Python urllib request failed local certificate verification; a first `sphal.cc` path guess also failed. Switching to curl and using the correct pinned `contents/namespace/sphal.cc` path succeeded.
+
+**Tools:** Git 2.54.0; curl 8.7.1; Python 3.14.4 standard library; macOS 27.2.1. The `git ls-remote` and corrected source fetch exited 0. The JSON parser completed with exit 0 and no stderr.
+
+**Observed:** VNDK `HEAD` resolved to `1a059a5a203352d3e0c2fd3ccff5719cc37fc340`. The `llndk-stub`, `vndk-sp`, and `vndk-core` directories contained 22, 38, and 96 file entries. Exact intersection produced 6 LLNDK names, 7 VNDK-SP names, and no VNDK-core names. `libc_secshared.so` and `libbishenggpucompiler_v200.so` matched none of the three directories. The five version-needs library names in E122 all match LLNDK stub names. In pinned `sphal.cc`, the APEX-binary branch links LLNDK vendor libraries to system and requires `:vndksp` if VNDK is available. The non-APEX branch links LLNDK vendor libraries to system and VNDK same-process vendor libraries through `vndk`. E123 records the full sanitized mapping.
+
+**Inference:** Thirteen static dependency names align by filename with the selected Android 12 VNDK 31 LLNDK/VNDK-SP inventories. This supports a source-level dependency-class match for the stock GLES file, while the two unmatched names and exact built-GSI dependency resolution remain unknown.
+
+**Independent review:** A separate GPT-6-luna (max) reviewer reproduced the pinned Gitiles counts and intersections, confirmed the `sphal.cc` branch description, and found no actionable issue with claim boundaries or privacy. No reviewer edits were needed. No human validation was recorded.
+
+**Limitations:** Filename matches do not establish built-image presence, generated linker-list membership, symbol/version compatibility, successful loading, or graphics behavior. The two unmatched names are not identified by this comparison. No GSI boot or graphics workload ran.
+
+**Next:** E124 maps E122's per-library version-needs labels to the selected v31 stub metadata and Android 12 nativewindow source map; E125 screens imported symbol names against the matched standard stubs. Keep providers for unmatched names and built-GSI dependency resolution open. See [E123](../evidence/2026-12-04-stock-gles-vndk-name-mapping.md), [E124](../evidence/2026-12-04-stock-gles-version-label-screen.md) and [E125](../evidence/2026-12-04-stock-gles-undefined-symbol-screen.md).
+
+# 2026-12-04: Entry 124: G010 stock GLES version-needs label screen
+
+**Goal:** G010 and G007, map the E122 ELF version-needs labels to their libraries and compare them with the pinned Android 12 VNDK 31 LLNDK stubs and nativewindow source map.
+
+**Research question:** Which version labels does the guarded stock GLES library require from each dependency, and does the selected Android 12 source/stub metadata declare those labels?
+
+**Method:** Required exactly one ready ADB device and matched four identity properties to E094. Read only `/vendor/lib64/egl/libGLES_v200.so` into a mode-0600 temporary file and required its digest to match E122 before parsing. Ran GNU `readelf -V --wide`; retained only the dependency-to-label mapping. Retrieved five public v31 LLNDK stubs and the Android 12 nativewindow version map/build metadata, inspected them statically, then removed temporary files. Pinned Soong's `android12-gsi` branch with `git ls-remote` and inspected the `Unversioned` property definition. No downloaded binary was executed.
+
+**Tools:** Git 2.54.0; ADB 1.0.41 / platform-tools 37.0.1-15733141; GNU `readelf` 2.47.20260726; curl 8.7.1; Python 3.14.4; macOS 27.2.1. Codex agent (GPT-6). The branch pin, guarded stream and all six `readelf` calls exited 0 with empty stderr. No repository dependency changed.
+
+**Observed:** The guard matched the MLR-W09 E094 identity; the serial was not retained. The streamed GLES ELF was 6,875,640 bytes with the same SHA-256 as E122. `libc.so` requires `LIBC` and `LIBC_N`; `libdl.so` requires `LIBC`; `liblog.so` requires `LIBLOG`; `libm.so` requires `LIBC`; `libnativewindow.so` requires `LIBNATIVEWINDOW` and `LIBNATIVEWINDOW_PLATFORM`. The first four corresponding v31 LLNDK stubs define the required labels. The nativewindow LLNDK stub reports no version information, while the pinned Android 12 `libnativewindow.map.txt` defines both version names. Its `Android.bp` applies that map to the library and sets `llndk.unversioned: true` for the stub; pinned Soong source documents the property and skips assigning the generated version script when it is true. E124 records the public stub hashes and precise source links.
+
+**Inference:** All five version-needs library/label pairs have Android 12 source-level name matches. The unversioned nativewindow LLNDK stub is explained by the source build configuration and does not, by itself, establish missing nativewindow versions in the Android 12 implementation.
+
+**Limitations:** No imported dynamic symbols or symbol-version hashes were compared. The target or GSI runtime `libnativewindow.so` was not read, and no exact built-GSI exports, dependency resolution, graphics load, or workload were tested. The source branch snapshots do not identify the exact source used for a particular built image. The two dependencies unmatched to the selected VNDK inventories remain unidentified.
+
+**Independent review:** A separate GPT-6-luna (max) reviewer confirmed the guarded digest match, per-library label mapping, v31 stub definitions, and the explanation for the unversioned nativewindow LLNDK stub. It found no actionable issue and confirmed that E124 does not claim runtime compatibility. No reviewer edits were needed. No human validation was recorded.
+
+**Next:** E125 compares normalized imported dynamic symbol names with the matched LLNDK/VNDK-SP stub exports. It leaves provider identity for unmatched names and runtime loading unknown. See [E124](../evidence/2026-12-04-stock-gles-version-label-screen.md) and [E125](../evidence/2026-12-04-stock-gles-undefined-symbol-screen.md).
+
+# 2026-12-04: Entry 125: G010 stock GLES undefined-symbol screen
+
+**Goal:** G010 and G007, screen the guarded stock GLES ELF's undefined dynamic symbols against the Android 12 VNDK 31 LLNDK/VNDK-SP stubs.
+
+**Research question:** How many distinct GLES undefined base names occur in the selected standard Android 12 stub exports?
+
+**Method:** Repeated the exact-one-device, four-property ADB guard used by E122 and required the streamed GLES file's digest to match E122. Parsed only `.dynsym` with GNU `readelf --dyn-syms --wide`. Fetched the 13 stubs from E123's pinned Gitiles directories, decoded them to mode-0600 temporary files, statically parsed their default/protected defined names, then removed the files. Version suffixes were dropped before set comparison; only aggregate counts and the sorted-name-set digest were retained. The first pass counted non-weak stub definitions only. A corrected pass included weak definitions and supersedes the initial 164/106 result.
+
+**Tools:** ADB 1.0.41 / platform-tools 37.0.1-15733141; GNU `readelf` 2.47.20260726; curl 8.7.1; Python 3.14.4; macOS 27.2.1. The guarded stream exited 0 and matched E122's 6,875,640-byte file digest. All 14 `readelf` invocations exited 0 with 0 stderr bytes; 13 curl requests exited 0 with 0 stderr bytes. The wrapper exited 0. No device serial or repository dependency changed.
+
+**Observed:** The target had 270 strong undefined dynamic symbol rows and no weak undefined symbols. The selected LLNDK stubs expose 1,809 unique base names; 118 target names match non-weak definitions and none match weak-only definitions. The selected VNDK-SP stubs expose 2,799 unique base names; 46 target names match non-weak definitions and 41 additional names match only weak definitions. No target name matches both stub classes. Their union contains 205 of 270 target names: 164 non-weak matches, 41 weak-only matches, and 65 absent names. The sorted, newline-joined set of normalized target undefined base names has SHA-256 `6123429dc7af991d64ba54d8c795a5edf08adef89dbf6d6704a01c33daaaedf0`. E125 retains no symbol names or raw `readelf` output.
+
+**Inference:** 205 target symbol base names occur in at least one selected standard stub, while 65 do not occur in those checked exports. The absence is limited to this set and is not an unresolved-symbol result.
+
+**Limitations:** Names are not assigned to particular `DT_NEEDED` libraries. Symbol versions and hashes are not compared. The two dependencies without standard v31 inventory matches, and other system/vendor libraries, may provide names outside the stub union. The screen does not establish link success or runtime loading.
+
+**Independent review:** A separate GPT-6-luna (max) reviewer first requested explicit per-category counts and precise weak-only wording. A follow-up rerun found 118 LLNDK non-weak matches, 46 VNDK-SP non-weak matches, 41 additional VNDK-SP weak-only matches, no cross-category overlap, and 65 names absent from the union. The reviewer confirmed the corrected arithmetic and bounded provider claims. No human validation was recorded.
+
+**Next:** E126 compares those 65 names with exports from the two guarded stock vendor dependencies absent from the selected VNDK inventories. It finds 64 non-weak base-name matches with no overlap and leaves one name absent from the 15 scanned export sets; this does not establish resolution. See [E126](../evidence/2026-12-04-stock-gles-vendor-export-screen.md).
+
+# 2026-12-04: Entry 126: G010 stock GLES vendor export-name screen
+
+**Goal:** G010 and G007, check whether the two stock GLES dependencies outside the selected VNDK inventories export names absent from E125's standard-stub comparison.
+
+**Research question:** Do `libc_secshared.so` and `libbishenggpucompiler_v200.so` export any of the 65 undefined base names absent from E125's 13-stub union?
+
+**Method:** Required exactly one ready ADB device and matched four E094 identity properties. A filename-only listing of E076's four `sphal` search paths found both libraries under `/vendor/lib64`. Streamed only those files and `/vendor/lib64/egl/libGLES_v200.so` to mode-0600 temporary files, checked the GLES digest against E122, parsed `.dynsym` with GNU `readelf`, and compared normalized base-name sets against the 13 E123-pinned stubs. The files were removed afterward. No raw names, serial or full `readelf` output were retained; no binary was executed.
+
+**Tools:** ADB 1.0.41 / platform-tools 37.0.1-15733141; GNU `readelf` 2.47.20260726; curl 8.7.1; Python 3.14.4; macOS 27.2.1. All 16 `readelf` calls and 13 curl requests exited 0 with zero stderr bytes; the wrapper exited 0. No tests ran because this evidence-only step changed no code.
+
+**Observed:** The two vendor files were 60,728 and 48,202,128 bytes, respectively. `libc_secshared.so` had 51 eligible unique export names and matched 12 of the 65 absent names; `libbishenggpucompiler_v200.so` had 223 and matched 52. All 64 vendor matches are non-weak base-name matches, with no overlap. Combined with E125's 205 names matched by the 13 selected public stubs, the 15 scanned export sets contain 269 of 270 target undefined base names. One name remains absent. E126 records counts only.
+
+**Inference:** These two vendor ELF exports narrow the static name inventory gap from 65 to one. The missing name is absent from the compared export sets, not proven unresolved.
+
+**Limitations:** The comparison drops symbol-version suffixes and does not compare version hashes, assign an import to a specific library, inspect every transitive dependency, model a built GSI namespace, or establish runtime resolution. The remaining name may be supplied by an unscanned library. No GSI was linked or booted, and no graphics workload ran.
+
+**Independent review:** A separate GPT-6-luna (max) reviewer confirmed the 12 + 52 = 64 match arithmetic, zero overlap, and 269/270 aggregate count. It found no actionable issue and confirmed that the remaining provider and runtime resolution stay unknown. No edits were needed. No human validation was recorded.
+
+**Next:** E127 checks whether these two vendor libraries add direct dependency names beyond E122's inventory. The remaining GLES name and built-GSI resolution stay unknown. See [E127](../evidence/2026-12-04-stock-gles-vendor-dependency-closure.md).
+
+# 2026-12-04: Entry 127: G010 stock GLES vendor dependency closure screen
+
+**Goal:** G010 and G007, check the direct dependency names declared by the two E122 stock vendor libraries absent from the standard VNDK inventories.
+
+**Research question:** Do those two vendor ELF objects introduce library names outside E122's 15-entry `DT_NEEDED` set?
+
+**Method:** Required exactly one ready ADB device and matched four identity properties to E094. Streamed only `/vendor/lib64/libc_secshared.so` and `/vendor/lib64/libbishenggpucompiler_v200.so` to mode-0600 temporary files, parsed `.dynamic` with GNU `readelf --dynamic --wide`, and removed the files. No binary was executed.
+
+**Tools:** ADB 1.0.41 / platform-tools 37.0.1-15733141; GNU `readelf` 2.47.20260726; Python 3.14.4; macOS 27.2.1. Both captures and both `readelf` calls exited 0; `readelf` stderr was empty. No repository dependency changed.
+
+**Observed:** `libc_secshared.so` declares four dependencies: `libc++.so`, `libc.so`, `libm.so`, and `libdl.so`. `libbishenggpucompiler_v200.so` declares seven: `liblog.so`, `libc_secshared.so`, `libcutils.so`, `libc++.so`, `libm.so`, `libc.so`, and `libdl.so`. Their union contains seven distinct names, all found in E122's 15-entry GLES inventory. Six match the public v31 VNDK inventories in E123; the seventh is the other stock vendor library. Neither object reports RPATH/RUNPATH. The sanitized dependency lists are in E127.
+
+**Inference:** These two libraries add no direct dependency filename beyond E122's inventory. This does not prove that all declared dependencies are present, namespace-accessible, or loadable in a GSI.
+
+**Limitations:** Their own undefined symbols, dependency file hashes and locations, symbol-version requirements, loader order, namespace admission and runtime behavior were not checked. No GSI was linked or booted.
+
+**Independent review:** A separate GPT-6-luna (max) reviewer confirmed that the seven declared dependency names are a subset of E122's 15 names, that six match E123's VNDK inventories and the seventh is the other vendor library, and that the report leaves namespace admission and runtime behavior unknown. It found no actionable issue. No edits were needed. No human validation was recorded.
+
+**Next:** E128 compares these vendor libraries' imports with their declared direct-dependency exports and finds base-name candidates for all non-weak imports. Version compatibility remains unchecked. See [E128](../evidence/2026-12-04-stock-gles-vendor-symbol-coverage.md).
+
+# 2026-12-04: Entry 128: G010 stock vendor ELF direct-dependency symbol-name screen
+
+**Goal:** G010 and G007, compare the two nonstandard stock GLES vendor dependencies' undefined dynamic-symbol names with the exports of their declared direct dependencies.
+
+**Research question:** Does either vendor library have an undefined base name absent from the selected Android 12 v31 stubs and, for Bisheng, the declared `libc_secshared.so` provider?
+
+**Method:** Required exactly one ready ADB device and matched four E094 identity properties. Streamed only the two vendor libraries to mode-0600 temporary files and required their `DT_NEEDED` lists to match E127. Fetched six public v31 stubs from E123's pinned Gitiles commit. Parsed `.dynsym` without printing names, applying binding-only filters to undefined symbols and default/protected visibility to definitions. Temporary files were removed.
+
+**Tools:** ADB 1.0.41 / platform-tools 37.0.1-15733141; GNU `readelf` 2.47.20260726; curl 8.7.1; Python 3.14.4; macOS 27.2.1. The final wrapper, 10 `readelf` calls and six curl requests exited 0; `readelf` and curl stderr were empty. No repository dependency changed.
+
+**Observed:** `libc_secshared.so` has 26 non-weak undefined base names, all matched by non-weak definitions in its four declared public dependencies. `libbishenggpucompiler_v200.so` has 333 non-weak undefined base names and no weak undefined names; 242 match non-weak definitions and 91 match only weak definitions in its seven declared dependencies. Neither target has unmatched names in this comparison. The first wrapper stopped due to a local name collision, the second attempt used a malformed Gitiles path, and an initial visibility-filter pass was corrected to apply E125's binding-only rule for undefined rows. The corrected pass reproduced the same counts. E128 retains no raw names or binaries.
+
+**Inference:** Every non-weak undefined base name in these two vendor libraries has an export-name candidate in the selected direct-dependency sets. The 91 weak-only matches do not establish successful symbol resolution.
+
+**Limitations:** The comparison strips symbol versions and does not compare version hashes, symbol types, relocation semantics, exact library version identity, or generated GSI namespace membership. No Android linker processed the files; no GSI was booted.
+
+**Independent review:** A separate GPT-6-luna (max) reviewer confirmed the binding-only undefined-symbol filter, visibility-filtered definitions, direct-dependency mapping, and count reconciliation: 26/26 non-weak matches for `libc_secshared.so`, and 242 non-weak plus 91 weak-only matches for Bisheng. It found no actionable issue and confirmed that compatibility and runtime resolution remain unknown. No edits were needed. No human validation was recorded.
+
+**Next:** E129 finds six version-needs label names in their corresponding provider definitions. Version-record hashes and built-GSI loading remain unchecked. See [E129](../evidence/2026-12-04-stock-gles-vendor-version-label-screen.md).
+
+# 2026-12-04: Entry 129: G010 stock vendor ELF version-needs label screen
+
+**Goal:** G010 and G007, compare the two nonstandard stock GLES vendor libraries' version-needs labels with the definitions in their declared direct dependencies.
+
+**Research question:** Do the version labels required by the vendor libraries occur in version-definition sections of their declared providers?
+
+**Method:** Required exactly one ready ADB device and matched four E094 identity properties. Streamed only the two vendor libraries, checked their `DT_NEEDED` lists against E127, parsed `readelf --version-info --wide`, fetched six E123-pinned public stubs and compared labels against the corresponding provider definitions. The parser retained only per-library counts; temporary files were removed. No binaries were executed.
+
+**Tools:** ADB 1.0.41 / platform-tools 37.0.1-15733141; GNU `readelf` 2.47.20260726; curl 8.7.1; Python 3.14.4; macOS 27.2.1. All 10 `readelf` calls and six curl requests exited 0 with zero stderr bytes; the wrapper exited 0. No repository dependency changed.
+
+**Observed:** `libc_secshared.so` requires one version label from `libc.so`, matched 1/1. Bisheng requires three labels from `libc.so`, one from `liblog.so`, and one from `libm.so`; all 5/5 match the corresponding definitions. No version-needs library was outside the target's `DT_NEEDED` list. E129 records counts without retaining version-label values.
+
+**Inference:** Every parsed version-label name has a corresponding definition by name in its declared provider. This does not establish matching ELF version hashes or successful linking.
+
+**Limitations:** Version-record hashes, individual symbol-version hashes, exact provider build identity, ABI details, linker namespaces and runtime loading remain unchecked. No GSI was linked or booted.
+
+**Independent review:** A separate GPT-6-luna (max) reviewer confirmed the six-label total, including one requirement for `libc_secshared.so` and five for Bisheng, and confirmed that each provider is a direct dependency listed in E127. It found no actionable issue and confirmed the report leaves version hashes, ABI compatibility, and GSI runtime loading unknown. No edits were needed. No human validation was recorded.
+
+**Next:** E130 compares the ELF version-record hashes for these six labels and finds no mismatch. Per-symbol compatibility and built-GSI loading remain unknown. See [E130](../evidence/2026-12-04-stock-gles-vendor-version-hash-screen.md).
+
+# 2026-12-04: Entry 130: G010 stock vendor ELF version-record hash screen
+
+**Goal:** G010 and G007, compare the two vendor libraries' version-needs hash fields with the matching direct-provider version definitions.
+
+**Research question:** For the six version requirements in E129, do required and provided labels have equal ELF version-record hashes?
+
+**Method:** Required exactly one ready ADB device and matched four E094 identity properties. Captured only the two vendor libraries to mode-0600 temporary files and fetched six E123-pinned stubs. Used a one-off Python standard-library ELF64 little-endian parser to follow `Verneed.vn_aux`/`Vernaux.vna_next` to required names and hashes, then `Verdef.vd_aux`/`Verdaux.vda_next` to each provider's primary name and hash. Compared `Vernaux.vna_name`/`vna_hash` with primary `Verdaux.vda_name`/`Verdef.vd_hash` and checked both values against the SysV ELF hash. Temporary files were removed. No binary was executed; parser code and raw record values were not retained.
+
+**Tools:** ADB 1.0.41 / platform-tools 37.0.1-15733141; GNU `readelf` 2.47.20260726; curl 8.7.1; Python 3.14.4 standard library; macOS 27.2.1. All eight `readelf` calls and six curl requests exited 0 with zero stderr bytes; the wrapper exited 0. No repository dependency changed.
+
+**Observed:** All six requirements have a direct provider definition with the same version name and hash. The required and provider hash fields also match the computed SysV ELF hash of each label: 12 of 12 field checks pass. No provider or hash mismatch was found. E130 retains only aggregate counts.
+
+**Inference:** These six version-record pairs are internally consistent by name and ELF hash. This does not establish per-symbol ABI compatibility, exact provider build identity or GSI runtime loading.
+
+**Limitations:** The one-off parser is described in E130 but not retained as a reusable script. No individual versioned symbol relocations, generated linker namespaces, actual GSI providers or runtime loading were checked. E126's one GLES import name absent from the selected export union remains unmatched in this static metadata.
+
+**Independent review:** A separate GPT-6-luna (max) reviewer confirmed the `Vernaux` and primary `Verdaux` fields, offset-chain description, SysV ELF hash check, six-record arithmetic, and limits on per-symbol/GSI claims. It found no actionable issue. The reviewer can verify the documented method and aggregate arithmetic, but could not independently reproduce the checks because the one-off parser and raw record values were not retained. No edits were needed. No human validation was recorded.
+
+**Next:** E132 and E133 complete the static GLES/vendor version-record hash comparisons and reusable-parser check. Further progress on GSI compatibility needs identified generated-image provider artifacts; until then, per-symbol compatibility and runtime loading remain unknown.
+
+# 2026-12-04: Entry 131: G008 public firmware and toolchain search
+
+**Goal:** G008, check whether public web material identifies the exact MLR-W09 firmware package or E107's original Clang archive.
+
+**Research question:** Does an indexed public result connect firmware `4.3.0.118(C301E3R1P2)` to a downloadable MLR-W09 package or source revision, or identify the Clang archive by E107's recorded SHA-256?
+
+**Method:** Ran the exact, combined, and Huawei-domain public search queries listed in [E131](../evidence/2026-12-04-g008-public-firmware-and-toolchain-search.md), then opened the Huawei support page and a public user-guide mirror. No package or binary was downloaded; no direct Huawei communication or device query/state change occurred.
+
+**Tools:** Web search/open tool; service version not exposed. Accessed 2026-12-04.
+
+**Observed:** The exact Clang SHA search had no indexed result. The Huawei support page text lists the PaperMatte MLR-W09 download entry but returns no firmware build or package locator. A non-Huawei-hosted user guide identifies MLR-W09 and `HarmonyOS 4.3_01`; it gives no `.118` build, CUST tuple, package digest, or source revision.
+
+**Inference:** Public model-level material does not establish that the source archive or E117 candidate corresponds to the owner's exact build. This bounded search does not prove the package or hash is unavailable.
+
+**Independent review:** A separate GPT-6-luna (max) reviewer found the scope and limits bounded, and flagged one uncited aside about unrelated search results. That aside was removed. No remaining actionable issue was found. No human validation was recorded.
+
+**Unknown:** Exact firmware package identity and digest, firmware-to-source mapping, E107's original Clang archive, packaging input/format, and candidate bootability.
+
+**Next:** E149 later resolves E107's local Clang archive identity. Keep the exact firmware package, source mapping, and packaging input unresolved. Require provenance and a digest before examining any package lead; do not execute it or send a candidate image to the device.
+
+# 2026-12-04: Entry 132: G010 stock GLES version-record hash screen
+
+**Goal:** G010 and G007, compare the stock GLES library's version-needs hashes with the selected Android 12 v31 provider-stub definitions.
+
+**Research question:** For each version requirement in the captured `libGLES_v200.so`, does the matching pinned provider stub contain a same-named version definition with an equal ELF hash where that stub has version definitions?
+
+**Method:** Required exactly one ready ADB device and matched the four E094 identity properties. Captured only `/vendor/lib64/egl/libGLES_v200.so` in process memory and required its size and SHA-256 to match E122. Fetched five pinned v31 stubs and required each SHA-256 to match E124. Parsed the ELF64 little-endian `Verneed`/`Vernaux` and `Verdef`/`Verdaux` records using the reusable parser in E132. No binary was executed and no raw file was saved.
+
+**Tools:** Android Debug Bridge 1.0.41 / platform-tools 37.0.1-15733141; curl 8.7.1; Python 3.14.4 standard library; macOS 27.2.1. The guarded wrapper and all five curl requests exited 0 with empty stderr. Eight synthetic tests passed with `python3 scripts/test_elf_version_records.py`; `python3 -m unittest scripts.test_elf_version_records` first failed to import under the repository's direct-script convention. No repository dependency changed.
+
+**Observed:** The parser found seven version requirements. Five have same-name provider definitions with equal hashes in `libc.so`, `libdl.so`, `liblog.so`, and `libm.so`; the two `libnativewindow.so` requirements have no definition in the selected unversioned stub. The seven required hash fields and five available provider-definition hash fields match their SysV ELF hashes, 12/12. The initial parser assumed nonterminal `vn_next` links followed all `Vernaux` entries; a guarded sanitized boundary check found four counterexamples among five records. The parser was corrected to follow the top-level and auxiliary chains independently, and synthetic fixtures cover both layouts.
+
+**Inference:** The selected v31 stubs provide version-record hash matches for the libc, libdl, liblog, and libm requirements. E124's nativewindow source map still identifies its two labels, but E132 does not infer binary version hashes from that source.
+
+**Limitations:** This does not establish per-symbol version assignment or ABI compatibility, exact provider build identity, generated-GSI contents, linker namespaces, or runtime loading. E130's original vendor parser and raw values were unavailable; E132 did not claim to reproduce them.
+
+**Independent review:** A separate GPT-6-luna (max) reviewer confirmed the requirement/provider arithmetic, record/auxiliary chain handling, SysV hash fields, and per-symbol/runtime claim limits. It identified an untrusted-provider-path issue in the parser CLI; E134 records the fix and regression tests. A follow-up review confirmed the fix. No human validation was recorded.
+
+**Next:** E133 reproduces E130 with the retained parser, and E134 hardens its provider-path handling. Further GSI compatibility work needs identified generated-image provider artifacts; keep per-symbol compatibility and runtime loading unknown.
+
+# 2026-12-04: Entry 133: G010 stock vendor version-record hash reproducibility
+
+**Goal:** G010 and G007, re-run E130's vendor version-record comparison with E132's retained parser.
+
+**Research question:** Does the reusable parser reproduce E130's six matching vendor requirement/provider hashes and 12 SysV ELF-hash field checks on fresh guarded captures?
+
+**Method:** Required exactly one ready ADB device and matched all four E094 identity properties before capture. Streamed only the two named `/vendor/lib64` vendor ELFs into process memory and required their sizes to match E126. Fetched the three required ARM64 LLNDK stubs (`libc.so`, `liblog.so`, `libm.so`) from the E123-pinned v31 commit and checked each against E124's SHA-256. Passed the in-memory inputs to E132's parser, retaining only aggregate counts. No raw binary was written to disk or executed; no device state changed.
+
+**Tools:** Android Debug Bridge 1.0.41 / platform-tools 37.0.1-15733141; curl 8.7.1; Python 3.14.4 standard library; macOS 27.2.1. The guarded wrapper exited 0. Both ADB captures and all three curl requests exited 0 with empty stderr. No repository dependency changed.
+
+**Observed:** The identity guard matched, both vendor capture sizes matched E126, and all three provider stubs matched E124's hashes. The reusable parser found six version requirements across the two vendor ELFs. All six have a unique same-name definition with an equal version hash in the corresponding provider; all 12 required/provider hash fields match the computed SysV ELF hash. It reported zero missing providers, missing definitions, ambiguous definitions, provider-hash mismatches, or SysV-hash mismatches. This reproduces E130's aggregate totals. E130's original vendor record values and target-file hashes were not retained, so this is not byte-for-byte comparison with its earlier inputs.
+
+**Inference:** On fresh captures from the guarded target, E132's retained parser independently reproduces E130's six version-record matches and 12 hash-field checks.
+
+**Limitations:** The comparison uses selected Android 12 v31 static stubs, not verified generated-GSI providers. It does not establish per-symbol version-index/relocation compatibility, exact provider build identity, symbol ABI compatibility, linker namespace membership, or runtime loading.
+
+**Independent review:** A separate GPT-6-luna (max) reviewer confirmed the E130/E133 arithmetic and the limits on compatibility/runtime claims. The provider-path finding was fixed and confirmed in follow-up review, documented in E134. No human validation was recorded.
+
+**Next:** Keep per-symbol compatibility and built-GSI loading unknown. Return to G008's exact firmware/toolchain provenance only if a specific attributable source lead becomes available.
+
+# 2026-12-04: Entry 134: G010 ELF parser path containment review
+
+**Goal:** G010, address an untrusted provider-name path issue found in the independent review of E132's reusable ELF version-record parser.
+
+**Research question:** Could an ELF-supplied version-needs library name make the CLI read a provider outside its selected directory or expose a local path in output?
+
+**Method:** Applied the Luna max finding to the CLI and added synthetic regression fixtures. The parser rejects path separators, absolute and drive-relative names, and empty/dot names; provider paths are resolved and constrained to the selected directory before reading. No tablet query or private evidence access occurred.
+
+**Tools:** Python 3.14.4 standard library; macOS 27.2.1. `python3 scripts/test_elf_version_records.py` ran 12 tests and exited 0. No repository dependency changed.
+
+**Observed:** The 12-test suite includes four security regressions for traversal, absolute, drive-relative and symlink-escape paths. The CLI error output contains only fixed error codes; the regression tests confirm no temporary path is emitted. The initial Luna review confirmed E132/E133's result arithmetic; its follow-up confirmed the containment fix and reported no remaining code issue. E130/E132 next pointers now name the current open evidence boundary.
+
+**Inference:** The CLI will not follow provider path inputs outside its selected provider directory through a `vn_file` name or symlink.
+
+**Limitations:** This review does not validate every malformed ELF layout and does not add evidence about a generated GSI or device runtime.
+
+**Independent review:** Separate GPT-6-luna (max) review and follow-up found and then confirmed the fix. No human validation was recorded.
+
+**Next:** Use the parser only for bounded offline comparisons with pinned or otherwise identified provider inputs. Keep GSI runtime claims open pending generated-image artifacts.
+
+# 2026-12-04: Entry 135: G008 AOSP Clang history access screen
+
+**Goal:** G008, check whether AOSP's public prebuilt history lists an earlier `clang-r416183b1` archive snapshot that can be checked against E107's digest.
+
+**Research question:** Does the official Android 12 release-branch history for the `clang-r416183b1` directory expose a candidate archive revision?
+
+**Method:** Read the public Git ref and requested Gitiles JSON path history through a browser open and curl using the literal `+log` URL and its `%2Blog` encoded form. No archive or binary was downloaded or executed. No device query or Huawei contact occurred.
+
+**Tools:** Git 2.54.0; curl 8.7.1; Python 3.14.4 standard library; macOS 27.2.1.
+
+**Observed:** `git ls-remote` exited 0 and returned Android 12 release-branch commit `3f17560d9bd078537f29294c2bcf80b591821a09`, the same moving-branch commit E117 recorded. Both Gitiles path-history forms returned HTTP 401 with 56-byte bodies; the final status-reporting curl wrappers exited 0 with zero stderr bytes. A browser open reported the encoded URL as inaccessible. An initial `curl -fsSL` request ended with exit 56; forcing HTTP/1.1 exposed the 401 response. The response body was not retained.
+
+**Inference:** This source path and Git ref did not provide older revisions for comparison. E117's current branch-tip and pinned archives remain distinct from E107's recorded archive digest; no new archive candidate was identified.
+
+**Limitations:** The result covers the branch ref and two history URL forms only. It does not show that older objects or other public mirrors are unavailable. E149 later recovers a local archive matching E107's digest, but this screen did not identify its public source history.
+
+**Independent review:** A separate GPT-6-luna (max) reviewer confirmed the history URL forms, 401 results, and bounded conclusion. It confirmed that E117's moving-branch archive and pinned build archive are distinguished. No edits were needed. No human validation was recorded.
+
+**Next:** E149 later recovers E107's exact archive locally. Keep the public source-history link and firmware mapping unresolved; continue only if a verifiable exact-model source-to-firmware record becomes available, and keep the candidate off the tablet.
+
+# 2026-12-04: Entry 136: G008 Clang manifest revision screen
+
+**Goal:** G008, determine whether E117's pinned AOSP Clang manifest identifies E107's original compiler archive.
+
+**Research question:** Does the prebuilt-repository revision named in `manifest_7485623.xml` expose the same `clang-r416183b1` tree or verify E107's recorded archive digest?
+
+**Method:** Retrieved the pinned Gitiles manifest as base64 text, parsed its prebuilt and LLVM revisions, compared the prebuilt revision with the public `llvm-r416183` Git ref, and inspected Gitiles root/subtree JSON plus `manifest_7211189.xml` metadata at that revision. Queried the public branch and tag refs containing `416183`. No archive was retrieved; no binary was executed; no device or Huawei endpoint was contacted.
+
+**Tools:** Git 2.54.0; curl 8.7.1; Python 3.14.4 standard library; macOS 27.2.1.
+
+**Observed:** The E117 manifest pins prebuilt commit `17820b0a70527ef1cd46fe7fb12451b3816a0246` and LLVM commit `c935d99d7cf2016289302412d708641d52d2f7ee`; the official `llvm-r416183` ref resolves to the same prebuilt commit. Its root lists `clang-r416183`, not `clang-r416183b1`; the `clang-r416183` tree ID `cebd4ce4ee2334c11072506e9211a3f4a62ed624` differs from E117's pinned `clang-r416183b1` tree ID `17266c320961f151d880715c07ef963aa2e0b572`. The earlier `manifest_7211189.xml` names the same LLVM commit but a different prebuilt revision. The advertised branch/tag query returned only `refs/heads/llvm-r416183`, with no `r416183b1`-named ref. The first Python `urllib` attempt returned `URLError` without more detail. A Gitiles page-format manifest request returned HTTP 200 with HTML and failed XML parsing; the `?format=TEXT` request returned parseable base64 XML.
+
+**Inference:** The manifest records an official source-control association but does not verify E107's original archive bytes. The firmware-to-source mapping and Huawei packaging input remain unknown.
+
+**Limitations:** The Gitiles history route remains inaccessible as recorded in E135. This screen did not retrieve or inspect any compiler archive, and tree IDs do not establish E107's archive SHA-256.
+
+**Independent review:** A separate GPT-6-luna (max) reviewer independently fetched both manifests and the Gitiles JSON, confirmed the revision and tree-ID comparisons, and found no privacy issue or overclaim. It noted the journal entry was missing at review time and that the scope said one ref query although two were documented. This entry was appended and the scope was corrected. No human validation has been recorded.
+
+**Next:** E149 later recovers the exact local Clang archive and confirms compiler-tree equivalence. Keep the firmware mapping and packaging input unknown; continue only if an exact-model source-to-firmware record appears, and keep the candidate off the tablet. See [E136](../evidence/2026-12-04-g008-clang-manifest-revision-screen.md) and [E149](../evidence/2026-12-04-g008-original-clang-archive-recovery.md).
+
+# 2026-12-04: Entry 137: G012 Anatel listing SSO redirect screen
+
+**Goal:** G012, determine whether the Anatel homologation route exposes the MLR-W09 certification record or redirects to sign-in before a search.
+
+**Research question:** Does the official Mosaico listing URL return its public listing page when requested without credentials and without following redirects?
+
+**Method:** Made one GET to the listing URL with redirect following disabled, no query parameters, and no credentials. Retained only the response status and sanitized redirect host/path. Read the official Anatel service page and checked a search-result lead for the official Ato 3939 page; no login, form submission, or contact occurred.
+
+**Tools:** curl 8.7.1; Python 3.14.4 standard library; browser-backed web search/open (version not exposed); macOS 27.2.1.
+
+**Observed:** The no-follow GET exited 0 with zero stderr bytes and returned HTTP 302 to `sso.cloudinfra.anatel.gov.br/realms/internet/protocol/openid-connect/auth`; redirect query values were not retained. No MLR-W09 listing or report was returned. E119's prior redirect-following request ended at a generic sign-in page but did not capture the redirect destination.
+
+**External:** The official Anatel homologation-service page, last modified 2026-09-29 at access, points applicants to CERTIFICA and states that the submission service requires a GOV.BR Prata or Ouro account. This describes the service workflow and does not establish the access policy for the separate public listing. A search result from the official Ato 3939 page mentioned temporary public-visibility restrictions for certain reports, but the browser open failed and direct curl returned HTTP 404 with a 41,226-byte response. Follow-up exact-phrase searches on the official legal domain returned no results; this unverified search-result text was not applied to the MLR-W09 report.
+
+**Inference:** This request confirms the redirect behavior for the listing URL at capture time. It does not establish that the MLR-W09 record or report is absent from every unauthenticated source.
+
+**Unknown:** Whether an independent official unauthenticated route exposes the conformity report, whether that report is temporarily restricted, and whether it identifies any radio component.
+
+**Not tested:** Following the SSO redirect, signing in, submitting the homologation number, or opening report attachments.
+
+**Independent review:** A separate GPT-6-luna (max) reviewer found no actionable issue. It confirmed the no-follow redirect and sanitized host/path, the scope of the GOV.BR requirement, and that the unverified Ato 3939 search result was not applied to the report. No human validation has been recorded.
+
+**Next:** Do not sign in. Revisit only if the report appears on an independent official unauthenticated source or exact-model firmware/device-tree evidence becomes available. See [E137](../evidence/2026-12-04-anatel-sso-redirect-screen.md).
+
+# 2026-12-04: Entry 138: Android 12 GSI CI status revalidation
+
+**Goal:** G010, recheck the official Android 12 GSI CI index for the signed compliance target.
+
+**Research question:** Has the public `aosp-android12-gsi` branch status changed since E058's previous-day capture?
+
+**Method:** Requested the official `last-build-id` and `status.json` endpoints with read-only curl GETs and parsed their JSON in memory. The browser open tool could not access either URL; no artifact request or device query followed because the status was unchanged.
+
+**Tools:** curl 8.7.1; Python 3.14.4 standard library; browser-backed open tool (version not exposed); macOS 27.2.1.
+
+**Observed:** Both GETs returned HTTP 200, exited 0, and had zero stderr bytes. The `last-build-id` response was 28 bytes and remained `17038929`; `status.json` was 2,057 bytes with the same eight targets as E058. Neither `gsi_arm64-user` nor `gsi_arm64-userdebug` appeared.
+
+**Inference:** This refresh found no new signed-target artifact lead. The public index still does not establish artifact or manifest absence through other paths or older builds.
+
+**Limitations:** E058's previously checked artifact routes were not repeated. The separate `aosp_arm64-exp` app-testing image does not resolve the signed compliance target.
+
+**Independent review:** A separate GPT-6-luna (max) reviewer independently requested both metadata URLs and confirmed HTTP 200, unchanged build ID `17038929`, and the same eight targets with neither queried GSI target present. It found no privacy or claim-boundary issue. No human validation has been recorded.
+
+**Next:** Keep the signed target and final manifest unknown. Recheck artifact routes only if the public CI status changes or a new official build ID provides a candidate. See [E138](../evidence/2026-12-04-android12-gsi-ci-status-revalidation.md).
+
+# 2026-12-04: Entry 139: Android 12 GSI release-page revalidation
+
+**Goal:** G010, recheck the official Android 12 GSI release page for a signed compliance image.
+
+**Research question:** Does the current Android Developers GSI release page publish `gsi_arm64-user`, or only the app-testing archive?
+
+**Method:** Opened the current Android Developers GSI release page and AOSP GSI compliance guidance in the browser tool, inspected the Android 12 section, and searched the release page for `gsi_arm64-user`. No archive was requested or downloaded.
+
+**Tools:** Browser-backed web open/find (version not exposed).
+
+**Observed:** The Android 12 section remains dated 2022-07-06, build `SQ3A.220705.003.A1`; it lists `aosp_arm64-exp` for ARM64 with the E065 SHA-256, plus ARM64+GMS and x86_64 entries. The current page-wide search found no `gsi_arm64-user` text. The separate AOSP GSI guidance continues to name signed `gsi_$arch-user` as the Android 12 compliance target, which for ARM64 is `gsi_arm64-user`.
+
+**Inference:** The current developer release page still lists the app-testing image, not the signed compliance target. This page-only check does not establish availability through CI, an older build, or another public artifact route.
+
+**Limitations:** No archive or image was downloaded. E138 separately records the current Android 12 GSI CI status, which still lacks the signed target.
+
+**Independent review:** A separate GPT-6-luna (max) reviewer confirmed the Android 12 release entry and checksum, the no-match text search, and the AOSP guidance's signed-target distinction. It found no actionable issue and confirmed the page-only limits. No human validation has been recorded.
+
+**Next:** Keep the developer archive separate from the compliance target. Revisit compliance artifacts only if an official CI status/build ID or release-page entry changes. See [E139](../evidence/2026-12-04-android12-gsi-release-page-revalidation.md).
+
+# 2026-12-04: Entry 140: G008 archive binary-marker and kernel helper screen
+
+**Goal:** G008, extend the Huawei source archive scan to NUL-containing member data and the kernel image helper.
+
+**Research question:** Do binary member strings or `kernel/tools/pack_kernerimage_cmd.sh` identify firmware `4.3.0.118(C301E3R1P2)` or connect E107's `Image.lz4` to the archive's packaging command?
+
+**Method:** Re-read the official MLR-W09 portal row and streamed its HTTPS archive through curl into a temporary file. Required the 612,454,394-byte size and SHA-256 to match E085 before scanning every regular tar member's bytes in 1 MiB chunks for case-insensitive ASCII markers. Read the helper and bundled `mkbootimg` metadata from a scoped local archive copy whose size and SHA matched E085. No member was extracted to a persistent path. No scripts or binaries ran; no device was queried. Temporary copies created for this work were removed.
+
+**Tools:** curl 8.7.1; Python 3.14.4 standard library; macOS 27.2.1. The archive member inspection used `tarfile` and `hashlib`; no repository dependency changed.
+
+**Observed:** The portal query returned exactly one `MLR-W09_ HarmonyOS4.3.0` row. The download resolved to `download-c1.huawei.com`, returned HTTP 200 and zero curl stderr bytes, and matched E085's complete size and SHA-256. The scan read 169,147 members, 154,251 regular files, and 2,048,141,366 decompressed bytes. It classified 1,992 files as NUL-containing, matching E118. Exact `.118` and `C301E3R1P2` byte strings were absent from all regular members. `Image.lz4`, `KBUILD_IMAGE`, `boot.img` and `vendor_boot.img` had zero NUL-containing member matches. Generic `mkbootimg` occurred in one NUL-containing member and 4 no-NUL members; `ramdisk` occurred in 14 NUL-containing members and 542 no-NUL members.
+
+The hash-verified `kernel/tools/pack_kernerimage_cmd.sh` (410 bytes, mode 0755) calls `./mkbootimg` with header parameters and `--output kernel.img`. It has no `--kernel <file>` or `--ramdisk <file>` argument and contains no `Image.lz4`, `.118`, or CUST marker. The adjacent `kernel/tools/mkbootimg` is a 14,030,447-byte ELF member marked mode 0755; neither file was executed. A case-insensitive static scan of printable ASCII strings of at least four bytes in that ELF found no literal `--kernel`, `--ramdisk`, `--output`, `kernel.img`, `ramdisk.img`, or `Image`. The selected strings yielded no option- or input-name clue and do not establish the ELF's complete argument handling or defaults.
+
+**Inference:** The archive contains a general kernel image helper, but its command does not connect an input image to E107's candidate. This adds no exact firmware mapping or verified packaging input. The archive scan is broader than E118's text-only scan but remains a literal-string screen.
+
+**Failures and corrections:** A first archive request returned HTTP 200 but curl exited 28 at the 300-second limit after 552,022,016 bytes; the partial file was removed and no result was accepted. The next full scan matched E085 but an aggregation bug left per-marker counts at zero; those counts were discarded. The corrected scan completed with the results above. A later helper re-fetch was interrupted before member inspection after I suspected, without verification, that reopening a stream-mode tar member would fail; its partial file was removed. A scoped local search then found exact-hash archive copies, and the final helper inspection read the verified archive members once and reproduced the recorded helper SHA-256.
+
+**Independent review:** A separate GPT-6-luna (max) reviewer confirmed the archive count arithmetic, E085 size/SHA provenance, marker-count scope, and the helper's explicit arguments. It asked the summaries to name the exact scanned strings; README, `docs/sources.md`, and `docs/roadmap.md` were updated, and the reviewer confirmed that correction. A follow-up review confirmed the hash-verified ELF scan and six selected printable-string searches. It flagged the phrase "no usage clue" as broader than the selected literals supported; E140 and Entry 140 now limit the conclusion to those strings, and the reviewer confirmed the correction. No privacy or remaining claim-boundary issue was identified. No human validation has been recorded.
+
+**Next:** Keep the source-to-firmware mapping and package input unknown. A reviewed exact-model build record or a verifiable firmware package is still needed before claiming that Huawei consumes E107's candidate. Keep the candidate off the tablet. See [E140](../evidence/2026-12-04-g008-archive-binary-marker-screen.md).
+
+# 2026-12-04: Entry 141: G008 embedded mkbootimg source and helper input screen
+
+**Goal:** G008, determine whether the bundled `mkbootimg` implementation explains the kernel helper's missing inputs.
+
+**Research question:** Does the hash-verified `mkbootimg` ELF contain source for its CLI, and does that code accept the arguments in `pack_kernerimage_cmd.sh`?
+
+**Method:** Reused a local Huawei archive copy only after verifying E085's full size and SHA-256. Rechecked the ELF and helper member hashes from E140, materialized only the ELF temporarily outside the repository, and used file/ELF tools plus REA `open_binary` for static metadata. Read the appended ZIP and selected Python files in memory, verified its entry CRCs, parsed the wrapper and `mkbootimg.py` with Python AST, and tokenized the helper without evaluating shell expansions. Removed the temporary ELF after checking its identity. No binary or script ran, and no device was queried.
+
+**Tools:** macOS 27.2.1; Python 3.14.4 standard library (`ast`, `hashlib`, `io`, `shlex`, `tarfile`, `zipfile`); Git 2.54.0 (Apple Git-157); `file` 5.41; Apple LLVM `objdump` 21.0.0; REA 7.0.0. `readelf` was not available; `objdump` provided ELF metadata. REA reported all four native providers unavailable, so no disassembly was performed.
+
+**Observed:** The archive and ELF member match E085/E140. The x86-64 ELF contains an appended ZIP with 663 Python entries and 11,315,389 uncompressed bytes; `zipfile.testzip()` found no damaged entry. Its 386-byte `__main__.py` hash is `ac7ba461178a486e72130d501bc022b854c749f14df5857fba617191620a65e2`; AST parsing shows the wrapper calls `runpy._run_module_as_main("mkbootimg", alter_argv=False)`. The bundled 27,033-byte `mkbootimg.py` hash is `2a8d05d34110f66c463668f43fc812ce2e46e66459c347eaadb080271df69aa8`.
+
+On 2026-12-04, Git fetched the official AOSP `mkbootimg.py` at tag `android-12.0.0_r1` (commit `d99e2a8144e4dfaff4d228481dc3a2fb14a4040e`) and branch `android12-release` (commit `865de6aa00d3e8523e832747921fb86f387e1954`). Both files were 27,033 bytes and had the same SHA-256 as the embedded source. The temporary repository was removed; no downloaded source was retained.
+
+The retrieval used Python 3.14.4 to create a temporary Git repository, fetch each exact ref with `git -c http.sslVerify=true -C <tmp>/repo fetch --quiet --depth=1 https://android.googlesource.com/platform/system/tools/mkbootimg.git <ref>`, resolve `FETCH_HEAD`, and capture `git show FETCH_HEAD:mkbootimg.py` for an in-memory SHA-256 calculation. The wrapper exited 0; its sanitized output recorded the expected commit IDs, 27,033-byte lengths and matching hashes; stderr was empty. An earlier Python `urllib` request failed certificate verification, and TLS verification was not bypassed.
+
+In that source, `--kernel`, `--ramdisk`, and `--dtb` are optional and have no configured default path; `--header_version` defaults to 0. The tokenized literal helper text contains `--header_version 2` and `--output kernel.img`, with no literal `--kernel`, `--ramdisk`, or `--dtb` option. Shell expansions were not evaluated. The source maps missing inputs to size zero and skips writing absent file data. For header versions above 1, `write_header` raises `ValueError("DTB image must not be empty.")` when the DTB size is zero.
+
+**Inference:** The embedded `mkbootimg.py` is byte-identical to the inspected AOSP Android 12 release sources. That source match does not establish when or how Huawei incorporated it. The appended ZIP's `__main__.py` calls `runpy._run_module_as_main("mkbootimg", ...)`, but this inspection did not establish that the ELF bootstrap dispatches to that ZIP. If the embedded module is used with the literal helper options and no shell expansion adds arguments, its version-2 path predicts an exception at the non-empty-DTB check before image assembly completes. The literal helper text also contains no kernel input and does not document a path to E107's `Image.lz4`. This is a possible mismatch in the embedded files, not an established runtime failure or firmware packaging path.
+
+**Unknown:** Whether the ELF bootstrap dispatches to the appended ZIP, whether shell expansion supplies arguments, whether Huawei uses this helper or supplies inputs elsewhere, the exact `.118` source mapping and packaging input, E107's original Clang archive, and candidate bootability.
+
+**Limitations:** Static source inspection is not execution. REA identified the ELF but no disassembler provider was configured. The ZIP entrypoint does not prove ELF bootstrap dispatch, and the helper's effective argv after shell expansion remains unknown. The ZIP CRC check is not a signature check. No image was created.
+
+**Independent review:** A separate GPT-6-luna (max) reviewer confirmed the archive/ELF hashes, ZIP CRC results, Python source hashes, and the source-level DTB guard. It requested that the possible error remain conditional on ELF bootstrap dispatch and unsupplied shell expansions; E141 and its summaries now preserve those limits. It also requested that `file` appear in the Tools list; the recorded version is 5.41. After the AOSP comparison was added, the reviewer independently fetched both pinned Gitiles files over TLS, confirmed HTTP 200, the commit IDs, byte lengths and hashes, and found the command/failure record and claim boundaries consistent. It found no privacy issue or remaining actionable correction. No human validation has been recorded.
+
+**Sources:** [Official AOSP Android 12 release tag source, commit `d99e2a8144e4dfaff4d228481dc3a2fb14a4040e`](https://android.googlesource.com/platform/system/tools/mkbootimg/+/d99e2a8144e4dfaff4d228481dc3a2fb14a4040e/mkbootimg.py) and [official `android12-release` branch source, commit `865de6aa00d3e8523e832747921fb86f387e1954`](https://android.googlesource.com/platform/system/tools/mkbootimg/+/865de6aa00d3e8523e832747921fb86f387e1954/mkbootimg.py), accessed 2026-12-04; [E085](../evidence/2026-12-03-huawei-opensource-archive-comparison.md), [E107](../evidence/2026-12-03-kernel-build-result.md), and [E140](../evidence/2026-12-04-g008-archive-binary-marker-screen.md).
+
+**Next:** Keep the helper output off the device and do not treat this command as a packaging recipe. Resume G008 only with a verifiable exact-model firmware/build mapping or reviewed packaging input. See [E141](../evidence/2026-12-04-g008-embedded-mkbootimg-source-screen.md).
+
+# 2026-12-04: Entry 142: G012 Anatel certification-document visibility screen
+
+**Goal:** G012, determine whether official Anatel sources expose MLR-W09 conformity attachments without authentication.
+
+**Research question:** Does the current Anatel products dashboard or certification system provide an unauthenticated route to the target's conformity report, and what does Anatel's certificate procedure say about document visibility?
+
+**Method:** Read the official Anatel product dashboard and Ato 4084. Fetched the dashboard's static HTML with curl and scanned only its link-like elements in memory for attachment paths. Made a separate no-follow GET to the official certification-system root referenced by the dashboard. Re-fetched the official certified-products archive, checked it against E115's size/SHA-256, and parsed only its model row's date-related fields. Reused E137's direct Mosaico-route result rather than resubmitting the product number. No JavaScript, Qlik request, form, authentication, or device query was used.
+
+**Tools:** Browser-backed web search/open (version not exposed); curl 8.7.1 / libcurl 8.7.1 using SecureTransport and LibreSSL 3.3.6; Python 3.14.4 standard library; macOS 27.2.1.
+
+**Observed:** The official dashboard says its product view includes type, model, manufacturer, homologation number, CCT number, and validity, and points to Anatel's certification system for more detail. Its static HTML returned HTTP 200; the primary body was 85,437 bytes and the independent review capture was 85,357 bytes. Both captures yielded the same 457 link-like values and four unrelated attachment-pattern path matches. JavaScript was not executed. E142's no-follow GET to the certification-system root returned HTTP 302 with `Location` at the Mosaico public listing path; E137's separate no-follow GET to that listing returned HTTP 302 with `Location` at Anatel's SSO. Neither redirect was followed.
+
+The current Anatel certified-products archive matched E115's 8,057,795-byte size and SHA-256 `56bae3ffff56c5b128c3fbaed2f11f1c0c4899e36449f2307fcb85f4c5101374`. Its CSV has 21 columns and 191,702 rows; the one MLR-W09 row records CCT date 2026-04-01, homologation date 2026-04-06, and validity date 2028-04-01. As of 2026-12-04, the two issue/homologation dates are 247 and 242 days old. A bounded search of column names found no attachment/access fields containing `anex`, `document`, `arquivo`, `relat`, `url`, `link`, `visib`, `restri`, or `attachment`; differently named fields are not excluded.
+
+**External:** Ato 4084 section 5.2 says the OCD registers the CCT and other process documents in the Anatel certification/homologation system. Section 7.4 provides for public disclosure of process documents except legal exclusions. Section 7.4.1 allows a one-time restriction of test reports, product photos, manuals, and Anatel seals for up to 120 days when a reason is declared; after that, those documents become public. At capture, the official page marked Ato 4084 `AtoVigente`.
+
+**Inference:** Treating the two slash-formatted dates as DD/MM/YYYY, consistent with the Brazilian source and the same row's ISO-formatted validity date, gives elapsed intervals of 247 days from the CCT date and 242 days from the homologation date to capture. Anatel's general rule supports public visibility of certificate-process documents while allowing a bounded temporary restriction for specified attachment types. Although both recorded dates precede capture by more than 120 days, Ato 4084's inspected clause does not state when the restriction clock begins; the dataset gives no restriction-date/status field matching the screened terms, and legal exemptions remain possible. The dates do not prove expiration. The tested system-root and listing URLs each returned a redirect without following it. The bounded column-name search found no attachment/access field using its selected terms, but does not exclude differently named fields.
+
+**Unknown:** Target attachment existence/ID/content, any temporary restriction request or start date, any legal exemption, and whether another official unauthenticated route exposes the record. The dates narrow the timeline but do not establish the restriction state.
+
+**Exploratory lead:** A separate GPT-6-luna (max) pass reported a generic Anatel public download path returned a PDF for an unrelated block-licensing manual, while HEAD returned 401. No stable landing page or mapping to the target was available; this was not reproduced and no attachment ID was retained or guessed. It is not evidence of target access.
+
+**Limitations and not tested:** The dashboard's JavaScript/Qlik data and export were not queried. Redirects were not followed. No login, form submission, document download, guessed ID, or device operation occurred.
+
+**Independent review:** A separate GPT-6-luna (max) reviewer reproduced the dashboard link scan and both redirect results, confirmed the Ato 4084 and dashboard claims, and found no privacy/scope issue. It observed a different dashboard body length in its capture; the report records both values and does not rely on the length. In a follow-up, it re-fetched the certified-products archive and confirmed its SHA-256 matches E115, interpreted the slash-formatted dates as DD/MM/YYYY using the Brazilian source and same-row ISO validity date, and verified the 247/242-day arithmetic to the 2026-12-04 capture date. It found no date, privacy, or scope issue; README wording was updated to state that the redirects came from separate no-follow requests.
+
+**Sources:** [Anatel Consulta de Produtos dashboard](https://informacoes.anatel.gov.br/paineis/certificacao-de-produtos/consulta-de-produtos), [Ato 4084](https://informacoes.anatel.gov.br/legislacao/atos-de-certificacao-de-produtos/2020/1447-ato-4084), and [Sistema de Certificação e Homologação](https://sistemas.anatel.gov.br/sch/), accessed 2026-12-04; [E115](../evidence/2026-12-03-mlr-w09-radio-certification-screen.md), [E137](../evidence/2026-12-04-anatel-sso-redirect-screen.md), and [E142](../evidence/2026-12-04-anatel-certificate-document-visibility-screen.md).
+
+**Next:** Keep G012 unresolved until an official public source exposes the target attachment ID or the listing works without authentication. Do not guess IDs or repeat denied device reads. See [E142](../evidence/2026-12-04-anatel-certificate-document-visibility-screen.md).
+
+# 2026-12-04: Entry 143: G008 packaging-helper call-site reference screen
+
+**Goal:** G008, determine whether Huawei's public MLR-W09 source archive textually connects the kernel image helper to a build caller.
+
+**Research question:** Does any direct regular-file member in the E085 hash-verified archive contain `pack_kernerimage_cmd.sh`, or name the helper's declared `kernel.img` output outside the helper itself?
+
+**Method:** Reused a local archive copy only after checking its full byte count and SHA-256 against E085. Opened the gzip tar stream read-only and searched every regular member's direct contents in two passes for `pack_kernerimage_cmd.sh` and `kernel.img` as case-insensitive ASCII substrings, using 1 MiB chunks with 22-byte and 9-byte overlap respectively. No member was extracted and no code, binary, device, or network operation was used.
+
+**Tools:** Python 3.14.4 standard library (`hashlib`, `pathlib`, `tarfile`); macOS 27.2.1.
+
+**Observed:** The archive was 612,454,394 bytes with SHA-256 `1ce0f92049ccfad0e8e5ca2cd5d6713b2b55c90ace24062fe48d0dd16cdb95d8`, matching E085. Each scan read 154,251 regular files and 2,048,141,366 decompressed bytes; 1,992 contained NUL bytes. No member content contained the helper filename. The `kernel.img` output name occurred in one member, the helper itself, and in no other member.
+
+**Inference:** No direct literal filename reference or outside-helper reference to `kernel.img` was found in the exact archive's member contents. This does not establish that Huawei does not invoke the helper: invocation may be generated, indirect, external to the archive, or performed by another packaging system. The helper's effective arguments, exact firmware mapping, packaging input, and bootability remain unknown.
+
+**Limitations and not tested:** The scan did not decompress nested archives, run generated build logic, trace shell expansion, inspect external packaging systems, execute code, assemble images, or query the device. A zero-match result does not prove the helper is unused.
+
+**Independent review:** A separate GPT-6-luna (max) reviewer confirmed the E085 size/hash match, archive counts, overlap lengths, and both match counts: zero helper-filename hits and one `kernel.img` hit in the helper, with no outside-helper hit. It found no privacy issue and asked README and roadmap to specify that the scan covered regular-file members; those summaries were corrected and confirmed in a follow-up. It also reviewed the `kernel.img` addition and found no actionable issue. No human validation has been recorded.
+
+**Sources:** [E019](../evidence/2026-12-02-huawei-mlr-w09-source-listing.md), [E085](../evidence/2026-12-03-huawei-opensource-archive-comparison.md), [E140](../evidence/2026-12-04-g008-archive-binary-marker-screen.md), [E141](../evidence/2026-12-04-g008-embedded-mkbootimg-source-screen.md), and [E143](../evidence/2026-12-04-g008-helper-callsite-screen.md).
+
+**Next:** Keep G008's caller relation and exact packaging input unresolved. Do not run the helper or bundled tool, package the candidate, or send it to the tablet without a verified source/firmware mapping and reviewed packaging inputs.
+
+# 2026-12-04: Entry 144: G012 Anatel dashboard static-source screen
+
+**Goal:** G012, check whether public Anatel dashboard source reveals a static data or export route.
+
+**Research question:** Do the dashboard's inline scripts or first-party `custom-portal.js` reveal a Qlik app/data endpoint or export mechanism in a bounded scan?
+
+**Method:** Made read-only HTTPS GETs to the official dashboard and same-host portal script using `curl -q -sS --max-time 30 -w 'HTTP_STATUS:%{http_code}' <URL>` with curl 8.7.1/libcurl 8.7.1; `-q` was first to disable curl configuration loading. Default TLS verification remained enabled and redirects were not followed. Python 3.14.4 standard-library `HTMLParser` isolated the dashboard's five inline blocks and parsed the first-party script. The script path came from the dashboard's reference; its cache-busting query was omitted. No response body was retained. macOS 27.2.1.
+
+**Observed:** The final config-disabled dashboard capture returned HTTP 200, 85,437 bytes, SHA-256 `8788ecc610f387f9a5cd3b95d4fe63c33b95e6a17e909ab57f3543dc4b3672e9`; 13 script references, five inline blocks, one unsubmitted form, zero iframes, and five inputs were parsed. Three same-host script references contain `qlik` in their paths. The selected `qlik`, `openapp`, `websocket`, `engine`, `export`, `download`, `csv`, and `api` markers each occurred zero times across the five inline blocks. `custom-portal.js` returned HTTP 200, 4,457 bytes, SHA-256 `461c0061d15e47c3469b336233fd18efcf699eb1c3b3897b1f437e6699edf315`; selected Qlik, request, and export-call markers occurred zero times, while `download` occurred twice in generic “Dados Brutos” menu-label code.
+
+**Inference:** The inspected static sources did not expose a Qlik app/data endpoint through the selected markers. The three generic Qlik script references do not identify an app or establish runtime behavior.
+
+**Unknown:** Live app configuration/data requests, an export route, and the target report or attachment ID remain unknown.
+
+**Failures and corrections:** The first response wrapper failed to parse the HTTP trailer because its delimiter was escaped incorrectly; no result from that attempt was used. A full-document marker count was discarded because it included script references and markup; only the inline-block-specific count from the consolidated capture is retained. The final replay used `curl -q` to exclude curl configuration. My earlier captures measured 85,435 and 85,437 bytes; the independent review capture measured 85,436 bytes. Their hashes differed, and their raw bodies were not retained, so the changed bytes are unknown.
+
+**Limitations:** Linked Qlik scripts were not fetched or executed; no browser runtime, export, form submission, login, or device query was used.
+
+**Independent review:** A separate GPT-6-luna (max) reviewer repeated the zero-parameter request with curl configuration disabled and reproduced HTTP 403, 417 response bytes, zero forms/inputs, and no `MLR-W09` literal. Its response hash differed from this capture, so the report treats the hash as capture-specific and makes no claim about record existence. The reviewer confirmed the FCC order citation and found no privacy, bypass, form-submission, or device-interaction issue. No human validation has been recorded.
+
+**Sources:** [E144](../evidence/2026-12-04-anatel-dashboard-static-source-screen.md), [E142](../evidence/2026-12-04-anatel-certificate-document-visibility-screen.md), [Anatel dashboard](https://informacoes.anatel.gov.br/paineis/certificacao-de-produtos/consulta-de-produtos), accessed 2026-12-04.
+
+**Next:** Keep G012 unresolved until an official route exposes the target record or attachment. Do not infer a runtime path from generic script references.
+
+# 2026-12-04: Entry 145: G012 FCC EAS endpoint access screen
+
+**Goal:** G012, check a public FCC certification-record route without submitting a model query.
+
+**Research question:** Does a zero-parameter GET to the official FCC EAS generic-search URL return a public search page?
+
+**Method:** Sent a read-only GET using `curl -q -sS --max-time 30 -w 'HTTP_STATUS:%{http_code}'` with curl 8.7.1/libcurl 8.7.1; `-q` was first to disable curl configuration loading. Default TLS verification remained enabled, with no redirects, query parameters, cookies, or credentials supplied. Parsed the response in memory with Python 3.14.4 standard-library `HTMLParser`; no response body was retained. macOS 27.2.1. The official FCC-domain search index exposed FCC 15-92 page 4 while the browser open tool could not retrieve the PDF directly. This config-disabled replay supersedes the initial request, whose curl invocation did not disable configuration-file loading.
+
+**External:** FCC 15-92 paragraph 6 and footnote 12 say that certified equipment is listed in a Commission database containing applications, test reports, and other material, and identify the EAS generic-search endpoint.
+
+**Observed:** The config-disabled zero-parameter GET returned HTTP 403, 417 response bytes, and no stderr. The response had zero forms, zero input elements, and no literal `MLR-W09`; its SHA-256 was `020d23a3eee745ad96c3c1113da9c4648b5336c921305d6282fd8c2b3b3c5d33`. An earlier request also returned HTTP 403 and 417 bytes but had a different hash; its body was not retained, so the difference is unknown.
+
+**Inference:** This request was denied before a public search form was available. It says nothing about whether a record exists for MLR-W09.
+
+**Unknown:** MLR-W09's FCC ID and any corresponding FCC record remain unknown.
+
+**Limitations:** No model search, form submission, alternate route, credential use, or bypass was attempted. The EAS denial applies only to this zero-parameter request.
+
+**Independent review:** A separate GPT-6-luna (max) reviewer repeated the zero-parameter request with curl configuration disabled and reproduced the HTTP 403, 417-byte response, zero form/input counts, and absence of the model literal. Its response hash differed, which the evidence records as capture-specific. It confirmed that the FCC order supports the endpoint description and that the denial does not establish record presence. No privacy or scope issue was identified. No human validation has been recorded.
+
+**Sources:** [E145](../evidence/2026-12-04-fcc-eas-endpoint-access-screen.md), [FCC 15-92, page 4](https://docs.fcc.gov/public/attachments/FCC-15-92A1.pdf#page=4), [FCC EAS generic search](https://apps.fcc.gov/oetcf/eas/reports/GenericSearch.cfm), accessed 2026-12-04; [E115](../evidence/2026-12-03-mlr-w09-radio-certification-screen.md).
+
+**Next:** Keep G012 unresolved. Do not infer record absence from HTTP 403.
+
+# 2026-12-04: Entry 146: G008 one-level nested archive marker screen
+
+**Goal:** G008, check whether first-level nested packages in Huawei's official MLR-W09 source archive contain a helper caller, kernel output reference, or exact firmware identifier.
+
+**Research question:** Do recognized nested containers and compressed payloads contain `pack_kernerimage_cmd.sh`, `kernel.img`, `4.3.0.118`, or `C301E3R1P2` in their child member names or directly scanned contents?
+
+**Method:** Re-verified the archive's size and SHA-256 against E085, streamed the gzip tar, and scanned first-level ZIP/TAR child names and contents, decompressed gzip/bzip2/xz payloads once, and searched ar candidates as raw bytes. The scan used Python 3.14.4 standard-library modules, 1 MiB chunks with needle-length overlap, 64 MiB per-container input, 128 MiB per child file, 256 MiB per container, 3 GiB total content, and a 300,000-entry ZIP cap. No files were extracted to disk or executed. macOS 27.2.1.
+
+**Observed:** The 612,454,394-byte archive and SHA-256 `1ce0f92049ccfad0e8e5ca2cd5d6713b2b55c90ace24062fe48d0dd16cdb95d8` match E085. The inventory identified 763 recognized archive/compressed candidates (10 ar, 393 bzip2, 234 gzip, six tar, 20 xz, 100 ZIP), totaling 211,466,827 bytes. They were under `external` (747) or `vendor` (16). Two other `.zip`-named members were zero-byte files and had no signature.
+
+The final scan parsed 100 ZIP and 287 TAR containers, decompressed 366 raw compressed payloads, and searched ten ar candidates as raw bytes. It scanned 13,106 nested TAR members and 44,711 nested ZIP members; 57,814 child files were scanned. Three oversized exFAT test-image members were skipped: declared sizes 2,199,023,910,912, 1,073,741,824, and 268,435,456 bytes. It scanned 872,735,132 child/payload bytes and 575,582 ar bytes, 873,310,714 total; no archive parsing errors or global cap hits occurred. None of the four selected markers occurred in scanned names or content.
+
+**Inference:** No literal helper, output-name, or exact firmware marker was found in the scanned first-level containers and payloads. This does not establish that Huawei does not invoke the helper or package the candidate through generated, indirect, deeper, external, or otherwise uninspected mechanisms.
+
+**Unknown:** The three skipped test-image contents, deeper/undetected containers, exact `.118` source mapping, helper caller/effective arguments, packaging input, and E107 bootability remain unknown.
+
+**Failures and corrections:** The first inventory summary raised a formatting `TypeError` after the archive candidate counts had printed; the inventory was rerun with corrected sorting. A first scan's 16 MiB ZIP bound excluded a 48,245,785-byte compiler JAR and its 64 MiB file bound skipped the three large exFAT images. The ZIP bound was raised to 64 MiB and the file bound to 128 MiB; the scan was repeated and included the JAR, leaving only the three oversized test images unscanned.
+
+**Independent review:** A separate GPT-6-luna (max) reviewer independently verified the E085 archive size/SHA and reproduced the candidate format counts, archive/member counts, byte arithmetic, three skipped image sizes, and zero-hit result using an in-memory bounded scan. Its initial ZIP-magic reconstruction was discarded after it omitted raw TAR candidates; the corrected pass matched the recorded counts. It found no privacy, scope, or link issue. No human validation has been recorded.
+
+**Sources:** [E146](../evidence/2026-12-04-g008-nested-archive-marker-screen.md), [E085](../evidence/2026-12-03-huawei-opensource-archive-comparison.md), [E143](../evidence/2026-12-04-g008-helper-callsite-screen.md), and [E140](../evidence/2026-12-04-g008-archive-binary-marker-screen.md).
+
+**Next:** Keep G008's packaging and firmware links unresolved. Do not execute the helper, assemble a boot image, or test on the tablet without verified source, firmware, and packaging evidence.
+
+# 2026-12-04: Entry 147: G008 helper static argument-resolution screen
+
+**Goal:** G008, determine whether shell expansion supplies image inputs to Huawei's kernel helper.
+
+**Research question:** Does the hash-verified helper contain shell expansions or syntax that add kernel, ramdisk, or DTB arguments beyond its literal command?
+
+**Method:** Re-verified the E085 source archive and read the 410-byte helper member in memory. Python 3.14.4 standard-library `shlex.split` tokenized the only non-shebang command, with static character checks for variable/substitution/glob/control syntax. No script or binary was executed; no files were written. macOS 27.2.1.
+
+**Observed:** The archive matches E085's 612,454,394-byte size and SHA-256 `1ce0f92049ccfad0e8e5ca2cd5d6713b2b55c90ace24062fe48d0dd16cdb95d8`. The helper hash is `542882cc0c8afcd7b1b3da3bb2408cf9c8232e85c0cc752268ada4bad83bbeb4`. The sole command tokenizes to 19 arguments. It sets a quoted cmdline, offsets, header version 2, base, OS version/patch level, and `--output kernel.img`; exact `--kernel`, `--ramdisk`, and `--dtb` arguments are absent. There are no variable expansions, substitutions, globs, redirections, pipelines, or control operators, and no `cd` command.
+
+**Inference:** Shell expansion cannot provide hidden input arguments. The `./mkbootimg` executable and `kernel.img` output are relative to the caller's current directory. The shell command supplies no kernel, ramdisk, or DTB path; if the ELF dispatches to E141's embedded Python with this argv, its header-version-2 path would reject the missing DTB. This is conditional; ELF behavior remains unknown.
+
+**Unknown:** ELF argument handling/dispatch, environment-dependent input behavior, caller and working directory, firmware-to-source mapping, packaging input, and bootability remain unresolved.
+
+**Limitations:** Static tokenization is not Bash execution and does not establish ELF behavior. No output image was created.
+
+**Independent review:** A separate GPT-6-Luna (max) reviewer re-hashed three local archive copies against E085, verified the helper size and SHA-256, independently tokenized its sole command into 19 arguments, and confirmed the exact input-option absence, lack of expansion/control syntax, and relative-path behavior. It agreed the embedded-Python DTB consequence remains conditional on ELF dispatch. No code was executed and no privacy, scope, or claim-boundary issue was found. No human validation has been recorded.
+
+**Sources:** [E147](../evidence/2026-12-04-g008-helper-static-argv-screen.md), [E140](../evidence/2026-12-04-g008-archive-binary-marker-screen.md), [E141](../evidence/2026-12-04-g008-embedded-mkbootimg-source-screen.md), and [E143](../evidence/2026-12-04-g008-helper-callsite-screen.md).
+
+**Next:** Keep ELF dispatch and firmware/package mapping unknown. Do not run the helper or send a candidate image to the tablet without reviewed inputs and an exact model/firmware mapping.
+
+# 2026-12-04: Entry 148: G008 bundled mkbootimg ELF bootstrap screen
+
+**Goal:** G008, identify the native launcher path for the bundled `mkbootimg` ELF and check whether it directly selects the appended Python ZIP.
+
+**Question:** Does the ELF's native `main` dispatch to E141's `__main__.py`, or initialize CPython and leave dispatch to its generic command-line path?
+
+**Method:** Re-verified the E085 archive size/SHA and E140 ELF member size/SHA. Wrote only the ELF to a temporary file for static `objdump` inspection of its header, sections, entrypoint, and `main`; resolved static string VAs using the ELF64 section table and Python 3.14.4 standard-library `struct`. The temporary file was removed. No binary or script ran and no device was queried. Apple LLVM `objdump` 21.0.0; macOS 27.2.1.
+
+**Observed:** The 14,030,447-byte x86-64 ELF matches E140. Its entry address is `0x4fa000`, and `main` begins at `0x4fa140`. The inspected path unsets `PYTHONEXECUTABLE`, obtains the executable path, builds executable-path + `/internal` and executable-path + `/internal/stdlib` paths, initializes `PyConfig`, passes original `argc`/`argv` through `PyConfig_SetBytesArgv`, reads and initializes the config, then calls `Py_RunMain`. The native `main` disassembly has no direct `mkbootimg` module selection or `PyConfig_SetRunModule`/`PyConfig_SetRunFilename` call. E141 independently records an appended ZIP with a `__main__.py` that calls `runpy._run_module_as_main("mkbootimg", ...)`.
+
+**Inference:** The ELF is an embedded-CPython launcher that passes through process arguments and enters `Py_RunMain`; its native `main` does not explicitly select the appended ZIP. Whether CPython then executes that ZIP's `__main__.py` from the helper's argv remains unknown. The evidence bounds, but does not close, the conditional relationship between the helper argv and E141's embedded source.
+
+**Corrections and limitations:** A first `objdump -s` range query returned unrelated data and was discarded; Python section-header mapping resolved the referenced strings. The review covered `main`, not all CPython internals after `Py_RunMain`. No runtime or image behavior was tested.
+
+**Independent review:** A separate GPT-6-Luna (max) reviewer independently matched the archive hash and ELF member size/SHA, checked the native call sequence and string addresses, and confirmed that the second configured path is nested under `/internal`. It agreed that the appended-ZIP `__main__.py` handoff remains unknown. An earlier concurrent read raised a possible trailing E147 block; inspection of the current file found no such block. No remaining accuracy, privacy, or scope issue was found. The reviewer did not execute the ELF or helper and did not access a device. No human validation has been recorded.
+
+**Sources:** [E148](../evidence/2026-12-04-g008-elf-bootstrap-screen.md), [E085](../evidence/2026-12-03-huawei-opensource-archive-comparison.md), [E140](../evidence/2026-12-04-g008-archive-binary-marker-screen.md), [E141](../evidence/2026-12-04-g008-embedded-mkbootimg-source-screen.md), and [E147](../evidence/2026-12-04-g008-helper-static-argv-screen.md).
+
+**Next:** E149 later identifies E107's exact Clang archive and confirms E117 used an equivalent extracted compiler tree. Keep the appended-ZIP dispatch, firmware `.118` mapping, packaging input, and bootability unknown. Do not execute or package the ELF/helper or test an image on the tablet without verified mapping and inputs.
+
+# 2026-12-04: Entry 149: G008 recovery of E107's original Clang archive
+
+**Goal:** G008, identify E107's exact Clang archive and check whether the successful E117 clean build used the same extracted compiler tree.
+
+**Question:** Is the local archive with E107's recorded SHA recoverable, and do its members match E117's extracted tree and preserved build outputs?
+
+**Method:** Searched Downloads, the checkout, private temporary storage (treating `/tmp` as the `/private/tmp` alias), and the cache directory. The search used case-insensitive `clang`/`416183` filename markers, known archive suffixes, a 10 MB to 1 GB size range, inode de-duplication, and full SHA-256. Read the matching tar stream and compared members with E117's extracted tree on case-sensitive APFS; checked the E085 kernel source tree and hashed E117's four retained outputs. Python 3.14.4 standard library; macOS 27.2.1. No archive was extracted, no binary or build ran, no paths were printed, and no device was accessed.
+
+**Observed:** One 446,458,761-byte local archive matches E107's exact Clang SHA-256 `55dde796530c54aa94206f3f0e27b98446d685b1cade87da481e12aa49f2d067`. It has 5,557 regular files, 380 directories and 31 symlinks, with no duplicate or unsafe paths. The separate Luna max reviewer independently found the same exact digest and size within the bounded search.
+
+Two extracted E117 Clang trees match all archive file contents, symlink targets, directories and paths; the selected tree also matches file/directory modes and mtimes. E085's 89,679 kernel files on the selected build volume match the archive. The saved E117 `.config`, `Image`, `Image.lz4` and `vmlinux` hashes all still match E107.
+
+**Inference:** The original compiler archive is now identified. Although E117's compressed archive SHA differs, the clean build used an extracted tree matching E107's archive member by member and metadata. The preserved outputs match E107, so the artifact-level clean-build result is confirmed with the exact compiler tree. This does not establish Huawei's firmware mapping or package input.
+
+**Limitations and corrections:** No second build was run. The existing E117 clean build has the matching outputs and the extracted toolchain tree matches E107's archive. A fresh duplicate output would exceed available space on the selected volume. An initial comparison wrapper expected a `clang-r416183b1/` tar prefix and returned zero members; the archive actually stores the toolchain at its root, so the corrected pass compared all members. A first plist pipeline also failed because its input was not seekable; reading the plist into memory fixed the query. Neither attempt changed files.
+
+**Sources:** [E149](../evidence/2026-12-04-g008-original-clang-archive-recovery.md), [E085](../evidence/2026-12-03-huawei-opensource-archive-comparison.md), [E107](../evidence/2026-12-03-kernel-build-result.md), [E113](../evidence/2026-12-03-g008-rebuild-input-preflight.md), [E116](../evidence/2026-12-03-g008-container-metadata-preflight.md), and [E117](../evidence/2026-12-04-g008-clean-rebuild.md).
+
+**Independent review:** A separate GPT-6-Luna (max) reviewer first confirmed the archive search result and, in a follow-up, reproduced the digest and inventory, both extracted-tree comparisons, E085 source-tree comparison, and all four E117 output size/hash matches. It flagged stale next-step statements and an overbroad E107 inventory attribution; the journal, evidence, and summary wording now distinguish E107's recorded counts from the full E117 inventory. No privacy or remaining claim-boundary issue was identified. No human validation has been recorded.
+
+**Next:** Keep the `.118` source mapping, firmware packaging input, and bootability unknown. Do not run packaging or test on the tablet without exact-model evidence and reviewed inputs.
+
+# 2026-12-04: Entry 150: G008 public package-metadata recheck
+
+**Goal:** G008, check whether a broader public index surfaces a MLR-W09 firmware package or source mapping for the exact `.118` build.
+
+**Question:** Did searches for `MLR-W09` and `4.3.0.118(C301E3R1P2)` return a verifiable package, digest, or source-revision link?
+
+**Method:** Ran two batches of exact and model-focused queries with the browser-backed web search tool; its version was not exposed. The searches included the full model/build tuple, `UPDATE.APP`, firmware download, and selected firmware database and Huawei source domains. Opened one returned HalabTech result with the web tool; the tool reported it inaccessible. No package was downloaded, no device was queried, and no contact occurred.
+
+**Observed:** The searches did not surface an exact MLR-W09 `.118` package locator, checksum, or source mapping. A third-party search result showed KOB2-W09 and KOB2-W09A listings for version `10.1.0.310(C301E3R1P2)`; one result gave 2.35 GB and a 2021-09-27 listing date. The opened-result request returned an internal access error. This is a search excerpt for different models and a different release, not MLR-W09 package evidence.
+
+**Inference:** The shared `C301E3R1P2` suffix alone is not sufficient to identify MLR-W09 firmware. No new exact-model mapping was established.
+
+**Unknown:** Exact firmware identity and digest, firmware-to-source mapping, Huawei's packaging input, and candidate bootability remain unknown.
+
+**Limitations:** Search indexes can omit unindexed or dynamically served records. The third-party result page was inaccessible through the search tool, and no package content or checksum was inspected. The result does not prove that no MLR-W09 package exists.
+
+**Independent review:** A separate GPT-6-Luna (max) reviewer confirmed that the KOB2 search-result claims remain scoped to different models and a different release, the inaccessible page is disclosed, and no target-package absence is claimed. It flagged one uncited generic retail-result sentence and a missing baseline evidence link; both were corrected. No privacy or remaining scope issue was found. No human validation has been recorded.
+
+**Sources:** [E150](../evidence/2026-12-04-g008-public-package-metadata-recheck.md), [E098](../evidence/2026-12-03-huawei-stock-firmware-distribution-screen.md), [E131](../evidence/2026-12-04-g008-public-firmware-and-toolchain-search.md), and [E149](../evidence/2026-12-04-g008-original-clang-archive-recovery.md).
+
+**Next:** Keep the exact MLR-W09 firmware/source mapping and packaging input unknown. Continue only if an exact-model package or source record with verifiable provenance and integrity metadata appears.
+
+# 2026-12-04: Entry 151: G008 bounded local firmware-candidate screen
+
+**Goal:** G008, check whether a firmware package is present in known local research and download roots.
+
+**Question:** Do the searched roots contain a filename-marked MLR-W09 firmware package or a model-marked ZIP whose directory metadata identifies expected firmware images?
+
+**Method:** Python 3.14.4 standard library scanned Downloads, the checkout, private temporary storage, and the cache directory without following symlink directories. It matched file path components and names against exact model/build and generic update/firmware markers and de-duplicated files by device/inode. No path or filename was printed. It read only the ZIP central directory of one model-marked ZIP and streamed the hash of a source-sized `.archive` against E085. No file was extracted or executed; no device was accessed.
+
+**Observed:** The scan covered 154,472 Downloads files, 586 checkout files, 288,107 private temporary files, and 6,512 cache files, with no traversal errors. Downloads had no model/build-marked file or path; five generic firmware/OTA archive-suffix files totaled 1,094,841 bytes. The checkout had 60 model/build-marked evidence files and no marked archive. The cache had no matches.
+
+Private temporary storage had two model/build-marked files. A 612,454,394-byte `.archive` matched E085's source-archive SHA-256. The other was an 8,762,708-byte ZIP with 10,854 ZIP central-directory entries and 53,399,376 uncompressed bytes. Its central directory had no duplicate names, absolute paths, parent-traversal components, backslash-containing names, or symlink entries. None of the selected `UPDATE.APP`, `boot.img`, `kernel`, `firmware`, `vbmeta`, `dtb`, or `C301E3R1P2` member-name markers appeared; one entry name contained `MLR-W09`. ZIP member contents were not read.
+
+**Inference:** The scan found no exact-model firmware package. The model-marked ZIP lacks conventional firmware image names in its directory metadata, but its contents remain unknown. The source-sized `.archive` is the E085 Huawei source package, not new firmware evidence.
+
+**Limitations and corrections:** The scan is name/path based; five generic Downloads archives were not opened or hashed, and generic filenames or files outside the searched roots may be missed. A first metadata reporter emitted an unbounded suffix histogram and its output was truncated; its magic-byte check also loaded the full E085 archive into memory. The bounded follow-up verified E085's digest with a streaming hash and printed only sanitized counts. No files were changed.
+
+**Independent review:** A separate GPT-6-Luna (max) reviewer checked E151's claim limits and privacy handling but did not access candidate paths, verify the local archive hash, or inspect ZIP metadata. It requested clarifying the ZIP central-directory entry count and path-safety checks; the wording was corrected. No remaining scope or privacy issue was found. No human validation has been recorded.
+
+**Sources:** [E151](../evidence/2026-12-04-g008-local-firmware-candidate-screen.md), [E085](../evidence/2026-12-03-huawei-opensource-archive-comparison.md), [E098](../evidence/2026-12-03-huawei-stock-firmware-distribution-screen.md), [E131](../evidence/2026-12-04-g008-public-firmware-and-toolchain-search.md), and [E150](../evidence/2026-12-04-g008-public-package-metadata-recheck.md).
+
+**Next:** Keep the exact firmware package and mapping unknown. Do not treat the temporary ZIP as firmware without provenance and integrity metadata; do not extract it or send a candidate to the tablet.
+
+
+# 2026-12-04: Entry 152: exact-archive external and vendor license-marker screen
+
+**Goal:** Phase 1 source inventory, extend the exact-archive marker screen beyond the kernel subtree.
+
+**Question:** What SPDX header and license/notice filename markers appear in the checksum-matched `external/` and `vendor/` source trees?
+
+**Method:** Python 3.14.4 standard library rechecked the local archive's size and SHA-256 against E085, then streamed regular tar members under those two source roots without extraction. It inspected at most 65,536 bytes per member for SPDX lines and NUL bytes. The filename screen matched six selected basename tokens. Only aggregate counts were retained; no paths or source text were printed.
+
+**Observed:** The 612,454,394-byte archive matched E085's SHA-256 `1ce0f92049ccfad0e8e5ca2cd5d6713b2b55c90ace24062fe48d0dd16cdb95d8`. `external/` contained 53,098 regular files: 12,512 had an SPDX identifier line in the scanned header window, 40,586 had no match there, 1,590 scanned windows contained NUL, and 270 files had a selected license/notice basename token. Its 41 first-level directories all contained a filename match; 10 contained SPDX-marked files. `vendor/` contained 11,471 regular files: 67 had an SPDX line in the scanned window, 11,404 had no match there, 381 windows contained NUL, and 29 files had a selected filename token. Its single first-level directory contained both marker types.
+
+**Inference:** E152 extends E120's exact-archive marker census. These counts identify review locations only; they do not establish component coverage, notice compliance or redistribution terms.
+
+**Limitations:** SPDX lines are limited to the first 65,536 bytes and were not normalized or interpreted. NUL-window counts may overlap SPDX counts. Filename tokens are heuristic. No component attribution, license interpretation, compatibility, notice or source-offer review was performed.
+
+**Independent review:** A separate GPT-6-Luna (max) reviewer checked the count arithmetic, marker scope and claim boundaries from the report and aggregate outputs without accessing the source archive; it requested no corrections. No human validation was recorded.
+
+**Sources:** [E152](../evidence/2026-12-04-non-kernel-license-marker-inventory.md), [E120](../evidence/2026-12-04-kernel-license-marker-inventory.md), [E085](../evidence/2026-12-03-huawei-opensource-archive-comparison.md), and [E008](../evidence/2026-12-02-huawei-license-marker-inventory.md).
+
+**Next:** Keep component/license coverage unknown until a component-level review is completed; do not infer redistribution rights from marker counts.
+
+# 2026-12-04: Entry 153: bounded content screen for E151's local ZIP
+
+**Goal:** G008, determine whether E151's model-marked ZIP has bounded content evidence of a kernel, boot image, DTB or target firmware package.
+
+**Question:** Do regular entries or the single small nested ZIP expose selected image/firmware member names or recognizable Android image signatures?
+
+**Method:** Python 3.14.4 standard library reidentified one local ZIP from E151's size and central-directory metadata plus its model-name marker. It read at most 4,096 decompressed bytes per outer regular entry. The nested ZIP's outer-entry declared uncompressed size was no more than 8,000,000 bytes; that entry was read in full into memory so the nested directory could be inspected, with nested inspection capped at one level. The nested archive metadata was checked for selected image/build names and up to 4,096 bytes were read from each of its four members. No paths, member names, local hashes or raw bytes were recorded; nothing was extracted or executed.
+
+**Observed:** The outer archive matched E151's 8,762,708-byte size, 10,854 central-directory entries and 53,399,376 declared uncompressed bytes. Its 10,854 entries included no directories, duplicate or unsafe names, symlinks or encrypted entries. E151's central-directory scan had already found no selected firmware-image or target-build name markers in the outer ZIP. One outer entry had a ZIP signature; the other 10,853 prefixes, including the 4,096-byte prefix of a 40,354,900-byte entry, matched none of the selected Android boot/vendor-boot, DTB, sparse-image, AArch64 kernel, ELF, ZIP, gzip, XZ, bzip2, LZ4, PDF, PNG, JPEG, SQLite or ext-filesystem signatures. The nested archive had four entries and 5,662,437 declared uncompressed bytes, no duplicate/unsafe names, symlinks or encryption, no selected `UPDATE.APP`, boot, vendor-boot, DTB/DTBO, vbmeta, kernel-image or `C301E3R1P2` name markers, and no selected Android image, kernel, ELF or ZIP signature in its four bounded prefixes.
+
+**Inference:** The candidate remains unattributed. The inspected prefixes and nested directory provide no positive identification of it as MLR-W09 firmware or a kernel/boot image package. This does not establish that it contains no firmware.
+
+**Limitations:** The outer nested-ZIP entry was read through its declared uncompressed size and Python `zipfile` returned without a CRC error. The other outer entries and four inner entries were prefix-read only, so their CRCs were not verified. The large entry and deeper nested archives remain uninspected beyond the stated prefixes. Custom or wrapped image formats may not match the selected signatures. The local ZIP's provenance, `.118` relationship and purpose remain unknown.
+
+**Independent review:** A separate GPT-6-Luna (max) reviewer checked the report and aggregate outputs without accessing the private candidate. It requested clearer wording about raw member names, outer versus nested checks, the nested-entry size cap and CRC scope; those points were clarified. No remaining issue was found. No human validation was recorded.
+
+**Sources:** [E153](../evidence/2026-12-04-g008-local-zip-prefix-screen.md), [E151](../evidence/2026-12-04-g008-local-firmware-candidate-screen.md), [E150](../evidence/2026-12-04-g008-public-package-metadata-recheck.md), and [E098](../evidence/2026-12-03-huawei-stock-firmware-distribution-screen.md).
+
+**Next:** Keep the ZIP unattributed and the exact firmware/source mapping, Huawei packaging input and bootability unknown. Do not treat the signature screen as firmware verification.
+
+
+# 2026-12-04: Entry 154: exact-archive root-level license-marker screen
+
+**Goal:** Phase 1 source inventory, verify the package-root filename screen in the exact archive.
+
+**Question:** Does the checksum-matched MLR-W09 source archive contain a root-level regular file whose basename suggests license/licence, copying, notice, copyright or patent material?
+
+**Method:** Python 3.14.4 standard library rechecked the local archive against E085's size and SHA-256, then streamed tar member metadata for direct children of `Code_Opensource/`. It counted regular files, directories and other member types and matched six basename tokens. No member names or contents were printed; no files were extracted or changed.
+
+**Observed:** The 612,454,394-byte archive matched E085's SHA-256 `1ce0f92049ccfad0e8e5ca2cd5d6713b2b55c90ace24062fe48d0dd16cdb95d8`. Its source root had three direct regular files and three direct directories, with no symlink or other direct member type. None of the three regular-file basenames contained a selected license/notice token.
+
+**Inference:** The exact-archive root filename result agrees with E008's extracted-tree screen. It does not show whether the root README files contain licensing information or whether source subtrees meet component-level obligations.
+
+**Limitations:** This was a direct-root basename screen only. No content, component attribution, license terms or redistribution obligations were reviewed.
+
+**Independent review:** A separate GPT-6-Luna (max) reviewer checked the aggregate results, claim boundaries and privacy wording without accessing the source archive. It requested naming the British spelling `licence` in the question; the wording was corrected. No remaining issue was reported. No human validation was recorded.
+
+**Sources:** [E154](../evidence/2026-12-04-source-archive-root-license-marker-screen.md), [E008](../evidence/2026-12-02-huawei-license-marker-inventory.md), [E085](../evidence/2026-12-03-huawei-opensource-archive-comparison.md), and [E152](../evidence/2026-12-04-non-kernel-license-marker-inventory.md).
+
+**Next:** Keep component/license coverage unknown; the root-level filename screen found no additional marker-based lead.
+
+
+# 2026-12-04: Entry 155: exact-archive first-level license-marker map
+
+**Goal:** Phase 1 source inventory, distribute E152's marker totals across first-level `external/` and `vendor/` directories to guide later component review.
+
+**Question:** Which first-level source directories contain files with SPDX identifier lines in the scanned header window, and how many license/notice filename markers appear in each?
+
+**Method:** Python 3.14.4 standard library rechecked the local archive's size and SHA-256 against E085, then streamed regular files under the two source roots. The scan read at most 65,536 bytes per file for SPDX and NUL markers, matched six basename tokens, and grouped aggregate counts by the first path component below `external/` or `vendor/`. It retained first-level directory names and aggregate counts only; no deeper file paths or content were retained.
+
+**Observed:** The 612,454,394-byte archive matched E085's SHA-256 `1ce0f92049ccfad0e8e5ca2cd5d6713b2b55c90ace24062fe48d0dd16cdb95d8`. The 41 first-level `external/` directory totals plus the one `vendor/` directory reconcile exactly with E152. Ten `external/` directories contain one or more files with an SPDX identifier line in the scanned header window; 31 contain none in that window. All 41 have at least one selected filename marker. The `vendor/` directory has both marker types. The sanitized per-directory counts are in [the TSV](../evidence/2026-12-04-source-component-license-marker-totals.tsv).
+
+**Inference:** The directory map helps prioritize later inspection, but first-level directories are not assumed to be package boundaries and marker presence does not establish coverage.
+
+**Limitations:** SPDX matching is limited to the first 65,536 bytes; expressions were not normalized or interpreted. NUL counts may overlap SPDX counts. Filename tokens are heuristic. No component attribution or legal/redistribution assessment was performed.
+
+**Independent review:** A separate GPT-6-Luna (max) reviewer checked the TSV arithmetic, package-boundary wording and privacy limits against the report and table; it requested no corrections. No human validation was recorded.
+
+**Sources:** [E155](../evidence/2026-12-04-source-component-license-marker-map.md), [E152](../evidence/2026-12-04-non-kernel-license-marker-inventory.md), [E120](../evidence/2026-12-04-kernel-license-marker-inventory.md), and [E085](../evidence/2026-12-03-huawei-opensource-archive-comparison.md).
+
+**Next:** Use the map to select a concrete source subtree for package-boundary and license/notice inspection; do not infer redistribution rights from this inventory.
+
+
+# 2026-12-04: Entry 156: exact kernel license pointer and guide screen
+
+**Goal:** Phase 1 source inventory, inspect the kernel license pointer and the source's file-level tagging guide before any redistribution assessment.
+
+**Question:** What does the exact kernel subtree's `COPYING` file reference, and are the referenced license, exception and SPDX guide files present in the archive?
+
+**Method:** Python 3.14.4 standard library rechecked E085's archive size and SHA-256, then read four exact archive members in memory without extracting or saving source text. It recorded each member's byte size and SHA-256 and summarized the pointer, identifiers and guide markers.
+
+**Observed:** The 612,454,394-byte archive matched SHA-256 `1ce0f92049ccfad0e8e5ca2cd5d6713b2b55c90ace24062fe48d0dd16cdb95d8`. The 496-byte `kernel/COPYING` file carries `GPL-2.0 WITH Linux-syscall-note`, says version 2 only, points to `LICENSES/preferred/GPL-2.0`, `LICENSES/exceptions/Linux-syscall-note` and `Documentation/process/license-rules.rst`, and says other licenses may also apply. All three referenced members exist; the GPL text identifies version 2, June 1991, and the exception file carries the `Linux-syscall-note` identifier. The 18,024-byte guide contains 32 SPDX identifier references and documents header placement and expression syntax, including versioned `-only` and `-or-later` examples. A case-insensitive line search for the literal terms `default`, `fallback`, `no SPDX`, `without SPDX`, `missing`, `not specified`, `licenseless` and `license tag` found no matches in the 485-line guide; this does not establish that it has no fallback rule. Per-member hashes and sizes are recorded in [E156](../evidence/2026-12-04-kernel-license-text-and-guide-screen.md).
+
+**Inference:** The kernel subtree contains a license pointer, referenced terms and a file-level tagging guide. Because the pointer says other licenses may apply, it does not assign GPL-2.0 to every file. E120's 31,696 files without an SPDX line in its scanned header window remain unassigned by this screen.
+
+**Limitations:** Only four named members were inspected. No file-by-file mapping, license interpretation, notice compliance, compatibility or redistribution assessment was performed.
+
+**Independent review:** A separate GPT-6-Luna (max) reviewer checked the claim boundaries, source pointers and limited keyword-screen wording. It flagged an article typo in a file-size phrase, which was corrected, and found no issue with the keyword-screen limitation; no remaining scope issue was reported. No human validation was recorded.
+
+**Sources:** [E156](../evidence/2026-12-04-kernel-license-text-and-guide-screen.md), [E120](../evidence/2026-12-04-kernel-license-marker-inventory.md), and [E085](../evidence/2026-12-03-huawei-opensource-archive-comparison.md).
+
+**Next:** Keep unmarked-file terms and distribution obligations unknown; use the kernel guide to structure a later per-file review.
+
+
+# 2026-12-04: Entry 157: exact-archive external/u-boot license metadata screen
+
+**Goal:** Phase 1 source inventory, inspect license and notice metadata in the large `external/u-boot/` subtree identified by E155.
+
+**Question:** What license and notice markers are present in this subtree, and do its root documents assign terms to every file or establish device use?
+
+**Method:** Python 3.14.4 standard library rechecked E085's archive size and SHA-256, streamed the subtree's regular files and read selected license/notice files in memory. The scan counted SPDX lines in the first 65,536 bytes and matched six basename tokens. No extraction, code execution or source-text copying occurred.
+
+**Observed:** The 14,844-file subtree reconciles with E155: 9,210 files have an SPDX identifier line in the scanned header window, 5,634 have no match, 34 windows contain NUL, and six basenames match the selected license/notice tokens. Fourteen regular files and 22 directories are direct children; no symlink or other member type was found.
+
+**Observed:** The six filename matches are `LICENSE`, `MODULE_LICENSE_GPL`, `NOTICE`, `cmd/license.c`, `fs/jffs2/LICENCE`, and `lib/lzma/license.txt`. `MODULE_LICENSE_GPL` is empty; `cmd/license.c` has a `GPL-2.0+` SPDX header. The JFFS2 license text states GPL version 2 or later, and the LZMA file states that the LZMA SDK is in the public domain. `LICENSE`, `NOTICE`, and `Licenses/README` are identical 7,110-byte files with SHA-256 `7e354ab349b7c11f1fe93639c3096bfe2bb4591659caaa712e2ee101299cf1d4`. They each contain 13 SPDX identifier lines and refer to per-file exceptions; the `Licenses/` directory contains 13 direct files.
+
+**Inference:** The subtree has multiple license/notice signals, and its root text itself refers to per-file exceptions. A filename match is not always a license document, and the root text does not assign terms to every file with no detected SPDX header. The source tree's presence does not establish that the tablet uses or ships U-Boot.
+
+**Limitations:** The SPDX count is a bounded header scan; expressions were not normalized or interpreted. Only selected license files were read. No build-inclusion graph, license compliance or redistribution assessment was performed.
+
+**Independent review:** A separate GPT-6-Luna (max) reviewer confirmed the counts reconcile with E155 and the report does not claim device use or package boundaries; it requested no corrections. No human validation was recorded.
+
+**Sources:** [E157](../evidence/2026-12-04-uboot-license-metadata-screen.md), [E155](../evidence/2026-12-04-source-component-license-marker-map.md), [E156](../evidence/2026-12-04-kernel-license-text-and-guide-screen.md), and [E085](../evidence/2026-12-03-huawei-opensource-archive-comparison.md).
+
+**Next:** Treat `external/u-boot/` as a source-review lead only. Do not infer product use, file-level license coverage or redistribution rights.
+
+
+# 2026-12-04: Entry 158: external/u-boot build-reference screen
+
+**Goal:** G008 and Phase 1, determine whether the official MLR-W09 source archive's build metadata explicitly links `external/u-boot/` to the product build.
+
+**Question:** Do direct archive members outside that subtree reference its exact path or contain U-Boot tokens in build metadata?
+
+**Method:** Python 3.14.4 standard library rechecked E085's archive size and SHA-256. It scanned direct regular-member names outside the target subtree and 16,770 selected build-metadata files, totaling 62,393,038 bytes. The metadata filter included Android make/blueprint files, Makefiles, Kconfig/Kbuild, board/build config, and selected shell, Python, CMake, Ninja, GN, XML, JSON, YAML, INI, CFG and RC files. A separate pass read the only metadata member over 8 MiB, the 11,417,156-byte `kernel/android/abi_gki_aarch64.xml`. Searches were case-insensitive ASCII literals `external/u-boot`, `u-boot` and `uboot`. Nothing was extracted or executed, and no network requests were made.
+
+**Observed:** The archive matched E085's 612,454,394-byte size and SHA-256 `1ce0f92049ccfad0e8e5ca2cd5d6713b2b55c90ace24062fe48d0dd16cdb95d8`. Across all 16,771 selected metadata files (73,810,194 bytes), no exact `external/u-boot` path reference was found. The tokens `u-boot` or `uboot` appeared 28 times across 25 metadata files, all under generic kernel architecture/configuration, device-tree binding, build-config or script paths; no hit was under `vendor/` or another `external/` subtree. Twenty-nine regular archive-member names outside `external/u-boot/` contained a U-Boot token: 27 under generic kernel architecture/build support and two external/autotest documentation images.
+
+**Inference:** The scanned build metadata does not explicitly link the external subtree to an MLR-W09 product build. Generic kernel references do not identify the device bootloader or establish use of the external subtree.
+
+**Limitations:** Only the specified metadata filename classes and direct member contents were searched. Nested archives, generated outputs, unrepresented build systems, external Huawei packaging services and proprietary firmware were not inspected. No literal match is not proof the subtree is unused.
+
+**Independent review:** A separate GPT-6-Luna (max) reviewer requested that the initial-pass NUL-byte claim be removed or supported and that the method state no network requests were made. The NUL-byte claim was removed and the method clarified. After the recorded 11,417,156-byte XML scan output was supplied, the reviewer confirmed that the three literal-negative result is supported and found no remaining actionable issue. No human validation was recorded.
+
+**Sources:** [E158](../evidence/2026-12-04-uboot-build-reference-screen.md), [E157](../evidence/2026-12-04-uboot-license-metadata-screen.md), [E143](../evidence/2026-12-04-g008-helper-callsite-screen.md), [E146](../evidence/2026-12-04-g008-nested-archive-marker-screen.md), and [E085](../evidence/2026-12-03-huawei-opensource-archive-comparison.md).
+
+**Next:** Keep the external U-Boot subtree as an unlinked source lead. Exact firmware provenance, bootloader identity and packaging inputs remain unknown.
+
+
+# 2026-12-04: Entry 159: MLR-W09 read-only bootloader-property screen
+
+**Goal:** G008, check whether the running exact-build Android property exposes a bootloader-related marker.
+
+**Question:** Does `ro.bootloader` on MLR-W09 `4.3.0.118(C301E3R1P2)` contain any of the selected bootloader-related markers?
+
+**Method:** With the previously recorded owner authorization for read-only ADB, a Python 3.14.4 guard required exactly one ready target and checked `ro.product.model`, `ro.product.device`, `ro.build.display.id`, and `ro.build.version.incremental` against E002 before querying `ro.bootloader`. The ADB serial and raw property value were omitted; the collector retained only empty/nonempty status and matches for the selected case-insensitive markers. No state change, special mode, or network request occurred.
+
+**Observed:** Android Debug Bridge 1.0.41 on macOS 27.2.1 reported exactly one ready target and all four guard values matched. `getprop ro.bootloader` exited 0 with a nonempty value. The case-insensitive screen found none of `u-boot`, `uboot`, `fastboot`, `uefi`, `edk2`, or `lk2nd` as substrings, or `abl` and `lk` as whole tokens. The raw value was not retained. `fastboot` is an interface/protocol label, not a bootloader family.
+
+**Inference:** This property does not identify the bootloader family or connect the device to the archive's `external/u-boot/` subtree. No selected literal is not proof that the device does not use U-Boot.
+
+**Limitations:** This covers one property and the listed literals only. It does not establish the underlying boot chain, source revision or acceptance of the candidate kernel.
+
+**Independent review:** A separate GPT-6-Luna (max) reviewer noted that Fastboot is an interface/protocol label, not a bootloader family. E159 and Entry 159 now describe selected bootloader-related markers; a follow-up confirmed no remaining actionable issue. No human validation was recorded.
+
+**Sources:** [E159](../evidence/2026-12-04-mlr-w09-ro-bootloader-property-screen.md), [E002](../evidence/2026-12-02-mlr-w09-4.3.0.118/E002-ota-slot-metadata.md), [E086](../evidence/2026-12-03-mlr-w09-4.3.0.118/E086-slot-property-cmdline-screen.md), and [E158](../evidence/2026-12-04-uboot-build-reference-screen.md).
+
+**Next:** Keep bootloader identity unknown pending a verifiable bootloader, firmware or packaging artifact. Do not test Fastboot, unlock, flash or change device state.
