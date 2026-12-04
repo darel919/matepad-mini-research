@@ -3130,3 +3130,107 @@ Private temporary storage had two model/build-marked files. A 612,454,394-byte `
 **Sources:** [E159](../evidence/2026-12-04-mlr-w09-ro-bootloader-property-screen.md), [E002](../evidence/2026-12-02-mlr-w09-4.3.0.118/E002-ota-slot-metadata.md), [E086](../evidence/2026-12-03-mlr-w09-4.3.0.118/E086-slot-property-cmdline-screen.md), and [E158](../evidence/2026-12-04-uboot-build-reference-screen.md).
 
 **Next:** Keep bootloader identity unknown pending a verifiable bootloader, firmware or packaging artifact. Do not test Fastboot, unlock, flash or change device state.
+
+
+# 2026-12-04: Entry 160: G019 stock GLES unmatched-import classification
+
+**Goal:** G019, classify the single stock GLES undefined base name absent from E126's 15 inspected exports.
+
+**Question:** What are the remaining import's ELF binding, type, visibility and version metadata, and which examined providers export its base name?
+
+**Method:** Using the previously recorded owner authorization for read-only ADB, a Python guard required one ready target and matched the four MLR-W09/HWMLR/firmware properties recorded in E094. It streamed only the GLES library and the two E126 vendor dependencies to mode-0600 temporary files. The GLES digest matched E122. The collector fetched 13 ARM64 VNDK 31 stubs from the E123-pinned Gitiles revision, checked the five LLNDK digests against E124, and parsed dynamic symbols and the GLES version-needs table with GNU readelf. No binary was executed; temporary files were removed.
+
+**Observed:** The capture reproduces E125's 270-name digest using a sorted newline-joined set without a trailing newline. All 270 undefined imports are strong. The 13 stubs match 205 names (164 non-weak and 41 weak-only); the vendor exports add 64 non-weak names, leaving one unmatched in the combined 15-provider set. That import is a single `FUNC GLOBAL DEFAULT UND` entry with version label `LIBNATIVEWINDOW_PLATFORM`, version index 8, mapped to `libnativewindow.so`. The selected v31 nativewindow stub is unversioned, while E124's pinned source map defines the label.
+
+**Inference:** The remaining import is absent by base name from the examined stubs and stock vendor exports. The result covers static provider metadata; actual generated-provider exports and runtime resolution remain unknown.
+
+**Corrections:** An initial normalized-set digest included a final newline and was corrected to match E125's newline-joined digest. A secondary five-stub digest check used one mistyped expected literal; a follow-up read the expected values from E124 and verified all five. Neither issue changed the final symbol result.
+
+**Unknown:** The raw symbol name remains private. The actual generated nativewindow provider, version hash/definition, GSI namespace eligibility, linker resolution, graphics initialization and acceleration remain unknown. No GSI was built or booted.
+
+**Independent review:** A separate GPT-6-Luna reviewer repeated the exact target guard and fresh read-only capture, reproduced the GLES digest, 270-import digest, provider counts and unmatched-import metadata, and found no actionable corrections. No human validation recorded.
+
+**Sources:** [E160](../evidence/2026-12-04-g019-gles-unmatched-import.md), [E122](../evidence/2026-12-04-stock-gles-elf-dependency-screen.md), [E123](../evidence/2026-12-04-stock-gles-vndk-name-mapping.md), [E124](../evidence/2026-12-04-stock-gles-version-label-screen.md), [E125](../evidence/2026-12-04-stock-gles-undefined-symbol-screen.md), [E126](../evidence/2026-12-04-stock-gles-vendor-export-screen.md), and [E127](../evidence/2026-12-04-stock-gles-vendor-dependency-closure.md).
+
+**Next:** Continue with G021 if an attributable, legally available compiled `libnativewindow.so` provider can be assessed; leave generated-provider and runtime resolution unknown otherwise.
+
+
+# 2026-12-04: Entry 161: G021 compiled nativewindow provider comparison
+
+**Goal:** G021, compare the two outstanding GLES nativewindow requirements with an actual compiled Android 12 provider.
+
+**Question:** Does the official Android 12 `aosp_arm64-exp` image's `libnativewindow.so` define both required version nodes and export symbols matching the corresponding stock GLES imports?
+
+**Method:** The archive from E065 was downloaded to private temporary storage. Its 776,920,909-byte file matched the published SHA-256. Python checked the two expected ZIP entries and streamed `system.img` to EOF; its 1,774,059,520-byte size and CRC verified. The image SHA-256 was recorded. Read-only e2fsprogs `debugfs -R dump` extracted `/system/lib64/libnativewindow.so`; its size and digest were recorded. A fresh owner-authorized ADB guard matched E094 and recaptured the GLES file, which matched E122's digest. The existing version-record parser compared the two nativewindow requirements and definitions. GNU readelf compared the dynamic symbol names, labels, bindings and visibility in memory. No image or vendor binary was executed.
+
+**Observed:** The compiled provider defines both `LIBNATIVEWINDOW` and `LIBNATIVEWINDOW_PLATFORM` exactly once. Each requirement hash matches its provider definition, and all four SysV hash checks pass. Three GLES imports require `LIBNATIVEWINDOW`; one requires `LIBNATIVEWINDOW_PLATFORM`. The provider has one same-name, same-version `FUNC GLOBAL DEFAULT` export for each import, all with the default version marker. E160's import now has one matching provider candidate in this image. The selected VNDK 31 LLNDK stub remains unversioned; E124's Android 12 source map declares both labels.
+
+**Inference:** The actual compiled provider in this official Android 12 app-testing image satisfies the two nativewindow version-label/hash requirements and has matching versioned exports for the four associated imports. This result applies to that archive's `aosp_arm64-exp` image. It does not establish linker namespace eligibility or runtime loading on MLR-W09.
+
+**Corrections:** A first `debugfs ls -p /` summary parser failed to identify the `system` directory entry. Direct `debugfs stat` checks found the library at `/system/lib64/libnativewindow.so`, and the read-only extraction succeeded. The failed summary did not inform the provider conclusion.
+
+**Unknown:** Whether this app-testing provider matches the signed compliance target, which exact source revision built it, whether the Android linker admits these exports in the GSI namespace, and whether GLES initializes or accelerates on MLR-W09 remain unknown.
+
+**Independent review:** A separate GPT-6-Luna reviewer independently verified the archive size and SHA-256, two-entry ZIP inventory, streamed image digest and CRC, extracted provider identity, version-label/hash checks, and 3/3 plus 1/1 per-label import/export counts. No actionable corrections were found. No human validation recorded.
+
+**Sources:** [E161](../evidence/2026-12-04-g021-nativewindow-provider.md), [E065](../evidence/2026-12-03-android12-aosp-arm64-release-archive.md), [E124](../evidence/2026-12-04-stock-gles-version-label-screen.md), [E132](../evidence/2026-12-04-stock-gles-version-record-hash-screen.md), and [E160](../evidence/2026-12-04-g019-gles-unmatched-import.md).
+
+**Next:** Obtain independent review, then implement G020's per-symbol version association while keeping namespace and runtime resolution open.
+
+
+# 2026-12-04: Entry 162: G020 per-symbol ELF version compatibility audit
+
+**Goal:** G020, associate each eligible stock GLES undefined symbol with its required ELF version and compare it with the selected provider set.
+
+**Question:** Does every eligible import receive a defensible static classification using its actual version index, symbol metadata and provider candidate?
+
+**Method:** Extended the existing standard-library ELF parser and CLI in `scripts/elf_version_records/audit.py` for `.dynsym`, `.gnu.version`, `.gnu.version_r`, and `.gnu.version_d`. The parser maps version indices within each ELF, compares the required library, symbol name, version label and hash, preserves binding/type/visibility and hidden/weak flags, and emits aggregate-only CLI output. Provider inputs were 12 pinned Android 12 VNDK stubs, the two stock vendor files recaptured after the exact E094 guard, and the compiled `libnativewindow.so` from E161's official app-testing image. The GLES digest matched E122. Ran `python3 scripts/elf_version_records/audit.py --symbols <private-consumer-ELF> <private-provider-directory>` and `python3 scripts/test_elf_version_records.py`.
+
+**Observed:** All 270 eligible undefined imports were classified: 118 exact symbol/version candidates and 152 unversioned imports. The 118 exact candidates divide into 103 from `libc.so`, 4 from `libdl.so`, 2 from `liblog.so`, 5 from `libm.so`, and 4 from the compiled `libnativewindow.so`. There were no version mismatches, weak-only candidates, ambiguous candidates, missing providers, insufficient metadata cases or provider parse errors. All 270 imports were required; none was optional. The CLI saw 15 provider ELFs and reported `all_imports_classified: true`. The 24 synthetic tests passed, including malformed metadata, hidden versions, weak/optional imports, ambiguous candidates, local version index 0, path containment and aggregate-output privacy.
+
+**Inference:** For this scoped set, all imports with version requirements have one exact symbol/name/version/hash candidate in the library named by the version-needs record. This is static metadata evidence only; it does not establish ABI or Android linker resolution.
+
+**Corrections:** The first stub-fetch pass stopped at a Gitiles request after creating a private partial stage; the existing stage was resumed and the remaining fetches completed. No target query ran before all stubs were available. An independent parser audit found that defined symbols with version index 0 could be admitted as unresolved candidates. The export filter now excludes that local-version index and a regression fixture checks for `missing_provider`; the reviewer confirmed the fix and unchanged real-artifact counts. The module-form unittest invocation failed at import due to the repository's sibling-import layout; the established direct-script invocation passed.
+
+**Independent review:** A separate GPT-6-Luna reviewer reviewed the parser and fixtures and independently reproduced the sanitized 270-import result. After the index-0 correction, it reran the suite (24/24) and confirmed 118 exact candidates, 152 unversioned imports, zero optional imports and no provider parse errors. No actionable issues remain. No human validation recorded.
+
+**Limitations:** The 152 unversioned imports are not assigned to a specific `DT_NEEDED` provider. The comparison does not validate function signatures, relocations, calling conventions, SONAME identity, namespace admission, load order, runtime loading, GLES initialization or acceleration. VNDK stubs and stock vendor inputs are not shown to be present in a generated or signed GSI image; the compiled nativewindow provider is from the separate app-testing image.
+
+**Sources:** [E162](../evidence/2026-12-04-g020-per-symbol-elf-version-audit.md), [E122](../evidence/2026-12-04-stock-gles-elf-dependency-screen.md), [E123](../evidence/2026-12-04-stock-gles-vndk-name-mapping.md), [E124](../evidence/2026-12-04-stock-gles-version-label-screen.md), [E126](../evidence/2026-12-04-stock-gles-vendor-export-screen.md), and [E161](../evidence/2026-12-04-g021-nativewindow-provider.md).
+
+**Next:** Use E162 as input for G022's Android linker namespace model. Continue the independent G016/G017 kernel-inclusive VINTF work without changing device state.
+
+
+# 2026-12-04: Entry 163: G016 kernel-inclusive Android 12 VINTF assessment
+
+**Goal:** G016, run the Android 12 framework kernel requirements against the captured MLR-W09 kernel and the reproducible candidate separately.
+
+**Question:** Does the E065 app-testing image pass the pinned Android 12 kernel version and config requirements with either input set?
+
+**Method:** The previously authorized ADB guard required one ready target and exact E094 model, device, display ID and incremental build properties. Read-only `uname`, `getprop`, `find` and `cat` queries captured the kernel release, the full `/proc/config.gz` stream and the VINTF files under vendor and ODM. The config was decompressed in memory and its SHA matched E004. Read-only `debugfs` extracted the official app-testing image's system and system_ext VINTF tree. The E099 CI checker and all XML/config inputs were mounted read-only in a networkless linux/amd64 container with no Linux capabilities, no-new-privileges, a read-only root filesystem and an unprivileged UID. No device state changed, and no image/vendor binary was executed.
+
+**Observed:** `uname -r` returned `5.10.43`. The full live config decompressed to 236,315 bytes and 8,529 lines with the same digest recorded in E004. The E117 candidate config and `Image.lz4` digests still match their recorded hashes; both candidate release files report `5.10.43`. The resolved candidate config differs from the live config in 138 normalized symbol presence/value entries.
+
+The guarded capture found 11 vendor VINTF XML files and one ODM file. The product VINTF directory was missing, with no permission denial. The image supplied 13 system and system_ext XML files. The private capture manifest records file hashes and partition query status.
+
+**Observed:** The app-testing image has framework kernel matrices with 13, 34, 25 and 26 entries at source levels 3, 4, 5 and 6. `5.10.43` appears only in level 6 and has nine entries. Four requirement sets apply to both configs, with 269 config assertions. Five conditional fragments do not match and are skipped. Using the pinned `KernelConfigParser` defaults, the live config satisfies 260 assertions and misses nine required enabled values. The candidate satisfies 259 and misses ten. Neither has an unsupported config type or a value mismatch.
+
+The missing live settings are `CONFIG_ANDROID_BINDERFS`, `CONFIG_BPF_JIT`, `CONFIG_TRACE_GPU_MEM`, `CONFIG_VETH`, `CONFIG_ARM64_SW_TTBR0_PAN`, `CONFIG_SHADOW_CALL_STACK`, `CONFIG_BPF_JIT_ALWAYS_ON`, `CONFIG_KFENCE` and `CONFIG_EXT4_FS_POSIX_ACL`. The candidate also lacks `CONFIG_STACKPROTECTOR_STRONG=y`; the live config has it.
+
+**Observed:** The no-kernel-argument check exits 0 with `COMPATIBLE`, matching E100's metadata-only scope. With `--kernel 5.10.43:<config>`, both live and candidate invocations exit 65 with `INCOMPATIBLE`. The checker reports kernel FCM level unspecified and rejects the 5.10.43 version before config comparison. The device manifest has target level 4 and no `<kernel>` level. Its plain release string also carries no recognized GKI Android-release suffix.
+
+A separate diagnostic added a private synthetic manifest fragment with kernel target level 6. This is not captured device metadata. Both diagnostic runs exit 65 and first report `Missing config CONFIG_ANDROID_BINDERFS`, consistent with the source-based requirement counts.
+
+**Inference:** The Android 12 app-testing image is metadata-compatible with the captured vendor/ODM inputs, but the kernel-inclusive result is incompatible. The kernel FCM level is not declared, and the live and candidate config sets both miss level-6 required settings. The E117 candidate is not the installed kernel, and neither result establishes boot or runtime behavior.
+
+**Corrections:** An initial `debugfs rdump` used the VINTF directory itself as the destination and created an extra directory layer. That extraction was not used; a second read-only extraction produced the canonical 13-file tree. The first formal kernel check also stopped at the missing kernel FCM before comparing configs, so the level-6 config counts are reported separately from the captured-metadata result.
+
+**Unknown:** The signed `gsi_arm64-user` compliance artifact; a kernel FCM level for the installed firmware; the exact source revision of the standalone CI checker; bootability, service startup and runtime compatibility.
+
+**Not tested:** VTS/CTS, AVB boot, device changes, GSI boot or hardware operation.
+
+**Sources:** [E163](../evidence/2026-12-04-g016-kernel-inclusive-vintf.md), [E004](../evidence/2026-12-02-mlr-w09-4.3.0.118/E004-live-kernel-config.md), [E005](../evidence/2026-12-02-mlr-w09-4.3.0.118/E005-vintf-matrix.md), [E099](../evidence/2026-12-03-android12-checkvintf-ci-artifact.md), [E100](../evidence/2026-12-03-android12-checkvintf-offline-result.md), [E117](../evidence/2026-12-04-g008-clean-rebuild.md), and the pinned Android 12 GSI [`check_vintf.cpp`](https://android.googlesource.com/platform/system/libvintf/+/2e4ae1d2b76dc696733d57b556e616d658682145/check_vintf.cpp), [`KernelInfo.cpp`](https://android.googlesource.com/platform/system/libvintf/+/2e4ae1d2b76dc696733d57b556e616d658682145/KernelInfo.cpp), and [`HalManifest.cpp`](https://android.googlesource.com/platform/system/libvintf/+/2e4ae1d2b76dc696733d57b556e616d658682145/HalManifest.cpp), accessed 2026-12-04.
+
+**Primary researcher:** Codex GPT-6-luna (max). No independent review or human validation recorded.
+
+**Next:** Use the private hash-bound capture as input to G017's reproducible VINTF runner. Keep the kernel FCM gap explicit and do not promote the candidate config into a claim about the installed firmware.

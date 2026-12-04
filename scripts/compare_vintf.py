@@ -9,7 +9,7 @@ from collect_readonly import parse_vintf
 
 MAX_INPUT_BYTES = 16 * 1024 * 1024
 ROOT_FIELDS = ("root_tag", "root_type", "root_version", "root_level")
-INTERFACE_FIELDS = ("package", "version", "format", "interface", "instance_kind", "instance")
+INTERFACE_FIELDS = ("package", "version", "format", "optional", "interface", "instance_kind", "instance")
 
 
 class VintfInputError(Exception):
@@ -49,7 +49,7 @@ def compare_summaries(left, right):
     ]
     return {
         "schema_version": 1,
-        "comparison_scope": "Unique normalized HAL tuple-set comparison; repeated identical tuples collapse. It reports declaration differences and does not evaluate libvintf compatibility.",
+        "comparison_scope": "Unique normalized HAL tuple-set comparison, including optionality; repeated identical tuples collapse. It reports declaration differences and does not evaluate libvintf compatibility.",
         "left": {
             "root": {field: left[field] for field in ROOT_FIELDS},
             "interface_count": len(left_keys),

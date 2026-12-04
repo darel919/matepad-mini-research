@@ -20,6 +20,8 @@
 
 **Limitations:** The parser deduplicates repeated identical tuples and does not retain every XML attribute, including optionality, transport, version ranges, or kernel requirements. The tool compares the remaining unique tuples. It does not assemble fragments or evaluate `libvintf` rules. Run `checkvintf` to determine compatibility. The 16 MiB limit, parser redaction behavior and synthetic-only tests remain part of the tool's scope.
 
+**Follow-up (2026-12-04, G017):** The shared parser and comparator now include the HAL `optional` attribute in each normalized tuple. The default is `false` when absent, and an explicit value is preserved without case-normalizing malformed input. Regression tests cover both the attribute and an optional-versus-required tuple difference. This follow-up corrects the optionality limitation above; fragment assembly and libvintf evaluation remain out of scope.
+
 **Status:** The standalone G010 inventory-comparison utility is implemented and synthetically verified. Firmware inventory and vendor ELF dependency automation remain open pending suitable exact-model inputs.
 
 **Next:** Apply the tool only to complete, provenance-recorded XML files when available; use the official `checkvintf` for formal compatibility evaluation.

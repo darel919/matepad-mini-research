@@ -233,6 +233,7 @@ def parse_vintf(xml_text):
             continue
         package = child_text(hal, "name")
         hal_format = redact(hal.attrib.get("format", ""))
+        optional = redact(hal.attrib.get("optional", "false"))
         versions = [redact(child.text) for child in hal if child.tag.rsplit("}", 1)[-1] == "version" and child.text]
         for interface in hal:
             if interface.tag.rsplit("}", 1)[-1] != "interface":
@@ -244,10 +245,10 @@ def parse_vintf(xml_text):
                 if child.tag.rsplit("}", 1)[-1] in {"instance", "regex-instance"} and child.text
             ]
             for instance_kind, instance in instances or [("", "")]:
-                interfaces.add((package, ",".join(versions), hal_format, name, instance_kind, instance))
+                interfaces.add((package, ",".join(versions), hal_format, optional, name, instance_kind, instance))
         for fqname in hal:
             if fqname.tag.rsplit("}", 1)[-1] == "fqname" and fqname.text:
-                interfaces.add((package, ",".join(versions), hal_format, redact(fqname.text), "fqname", ""))
+                interfaces.add((package, ",".join(versions), hal_format, optional, redact(fqname.text), "fqname", ""))
     return {
         "root_tag": redact(root_tag),
         "root_type": redact(root.attrib.get("type", "")),
@@ -259,11 +260,12 @@ def parse_vintf(xml_text):
                 "package": package,
                 "version": version,
                 "format": hal_format,
+                "optional": optional,
                 "interface": name,
                 "instance_kind": instance_kind,
                 "instance": instance,
             }
-            for package, version, hal_format, name, instance_kind, instance in sorted(interfaces)
+            for package, version, hal_format, optional, name, instance_kind, instance in sorted(interfaces)
         ],
     }
 
@@ -372,7 +374,8 @@ def markdown(data):
         for interface in item["interfaces"]:
             lines.append(
                 f"- `{inline(interface['package'])}` {inline(interface['version'])} "
-                f"`{inline(interface['format'])}` `{inline(interface['interface'])}` "
+                f"`{inline(interface['format'])}` optional `{inline(interface['optional'])}` "
+                f"`{inline(interface['interface'])}` "
                 f"{inline(interface['instance_kind'])} `{inline(interface['instance'])}`"
             )
         lines.append("")

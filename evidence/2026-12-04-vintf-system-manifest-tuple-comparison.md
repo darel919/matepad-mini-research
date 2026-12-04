@@ -26,6 +26,8 @@
 
 **Limitations:** E094's summary lacks the current parser's `format` and `instance_kind` fields, so it cannot serve as a direct E114 comparator input. The comparison used the retained private XML candidate, whose correspondence to E094 is supported by path and field equality but is not digest-anchored. It does not assemble the app image's manifest fragments or `system_ext` manifest, and it does not evaluate libvintf compatibility. E100 remains the formal `checkvintf` result for the full app-testing image against captured vendor/ODM metadata. The signed `gsi_arm64-user` manifest remains unknown.
 
+**Follow-up (2026-12-04, G017):** A fresh exact-target guarded read of `/system/etc/vintf/manifest.xml` returned 3,004 bytes with SHA-256 `7649f44f4d86cf8362ffec88f3e143f0b6c5827ff8641e6db91fbc97ce5016aa`, identical to the retained private candidate used here. The candidate is now hash-bound to this fresh capture. E094 itself still has no raw-file digest, so this does not retroactively add a digest to its historical capture record.
+
 ## Reproduction
 
 The device-side XML and image remain in private storage. With those inputs available, run the following in the repository root, replacing the placeholders with private paths:

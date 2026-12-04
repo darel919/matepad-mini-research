@@ -15,8 +15,9 @@ def manifest(entries, target_level="4", root="manifest"):
 </{root}>"""
 
 
-def hal(package, version, interface, instance, hal_format="aidl", instance_tag="instance"):
-    return f"""  <hal format="{hal_format}">
+def hal(package, version, interface, instance, hal_format="aidl", instance_tag="instance", optional=None):
+    optional_attribute = f' optional="{optional}"' if optional is not None else ""
+    return f"""  <hal format="{hal_format}"{optional_attribute}>
     <name>{package}</name>
     <version>{version}</version>
     <interface><name>{interface}</name><{instance_tag}>{instance}</{instance_tag}></interface>
@@ -71,6 +72,19 @@ class VintfComparisonTests(unittest.TestCase):
         self.assertEqual(result["interfaces"]["left_only"][0]["format"], "hidl")
         self.assertEqual(result["interfaces"]["right_only"][0]["format"], "aidl")
 
+    def test_hal_optional_attribute_is_part_of_the_normalized_tuple(self):
+        optional = hal("android.hardware.example", "1", "IExample", "default", optional="true")
+        mandatory = hal("android.hardware.example", "1", "IExample", "default", optional="false")
+        with tempfile.TemporaryDirectory() as directory:
+            left = load_vintf(self.write_xml(directory, "left.xml", manifest(optional)))
+            right = load_vintf(self.write_xml(directory, "right.xml", manifest(mandatory)))
+
+        result = compare_summaries(left, right)
+
+        self.assertFalse(result["interfaces"]["tuple_set_equal"])
+        self.assertEqual(result["interfaces"]["left_only"][0]["optional"], "true")
+        self.assertEqual(result["interfaces"]["right_only"][0]["optional"], "false")
+
     def test_repeated_identical_declarations_are_collapsed_in_the_shared_parser(self):
         entry = hal("android.hardware.example", "1", "IExample", "default")
         with tempfile.TemporaryDirectory() as directory:
@@ -124,6 +138,7 @@ class VintfComparisonTests(unittest.TestCase):
         self.assertEqual(result["root_metadata_differences"], [{"field": "root_level", "left": "4", "right": "5"}])
         self.assertIn("does not evaluate libvintf compatibility", result["comparison_scope"])
         self.assertIn("repeated identical tuples collapse", result["comparison_scope"])
+        self.assertIn("including optionality", result["comparison_scope"])
 
     def test_invalid_xml_and_non_manifest_roots_are_rejected(self):
         with tempfile.TemporaryDirectory() as directory:

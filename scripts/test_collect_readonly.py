@@ -64,6 +64,7 @@ add device 2: /dev/input/event2
             "package": "vendor.example.hardware.sample",
             "version": "1.2",
             "format": "hidl",
+            "optional": "false",
             "interface": "ISample",
             "instance_kind": "instance",
             "instance": "default",
@@ -92,10 +93,35 @@ add device 2: /dev/input/event2
             "package": "android.hardware.example",
             "version": "1",
             "format": "aidl",
+            "optional": "false",
             "interface": "IExample",
             "instance_kind": "instance",
             "instance": "default",
         }])
+
+    def test_vintf_parser_reads_optional_from_hal_attribute(self):
+        xml = """<compatibility-matrix version="1.0" type="device" level="4">
+  <hal format="hidl" optional="true">
+    <name>android.hardware.example</name>
+    <version>1.0</version>
+    <interface><name>IExample</name><instance>default</instance></interface>
+  </hal>
+  <hal format="hidl">
+    <name>android.hardware.sample</name>
+    <version>1.0</version>
+    <interface><name>ISample</name><instance>default</instance></interface>
+  </hal>
+</compatibility-matrix>"""
+
+        parsed = parse_vintf(xml)
+
+        self.assertEqual(
+            {item["package"]: item["optional"] for item in parsed["interfaces"]},
+            {
+                "android.hardware.example": "true",
+                "android.hardware.sample": "false",
+            },
+        )
 
     def test_vintf_markdown_includes_matrix_level_and_regex_instance_kind(self):
         data = {
@@ -118,6 +144,7 @@ add device 2: /dev/input/event2
                     "package": "android.hardware.example",
                     "version": "1",
                     "format": "aidl",
+                    "optional": "false",
                     "interface": "IExample",
                     "instance_kind": "regex-instance",
                     "instance": "default/.*",
@@ -128,7 +155,7 @@ add device 2: /dev/input/event2
         output = markdown(data)
 
         self.assertIn("Root: `compatibility-matrix` type `framework` version `1.0`, level `6`", output)
-        self.assertIn("`aidl` `IExample` regex-instance `default/.*`", output)
+        self.assertIn("`aidl` optional `false` `IExample` regex-instance `default/.*`", output)
 
     def test_vintf_markdown_keeps_untrusted_values_inside_inline_code(self):
         data = {
@@ -151,6 +178,7 @@ add device 2: /dev/input/event2
                     "package": "android.hardware.example",
                     "version": "1",
                     "format": "aidl",
+                    "optional": "false",
                     "interface": "IExample",
                     "instance_kind": "regex-instance",
                     "instance": "default`|\n# injected",

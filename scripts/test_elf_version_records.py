@@ -11,10 +11,28 @@ from elf_version_records.audit import (
     SHT_GNU_VERDEF,
     SHT_GNU_VERNEED,
     SHT_STRTAB,
+    STB_GLOBAL,
+    STB_WEAK,
+    STT_FUNC,
+    STV_DEFAULT,
     audit_version_records,
+    audit_symbol_compatibility,
+    parse_dynamic_symbols,
     parse_version_needs,
     sysv_elf_hash,
 )
+
+
+def dynamic_symbol(name, binding, section_index, version_index=1, hidden=False, visibility=STV_DEFAULT):
+    return {
+        "name": name,
+        "binding": binding,
+        "type": STT_FUNC,
+        "visibility": visibility,
+        "section_index": section_index,
+        "version_index": version_index,
+        "hidden": hidden,
+    }
 
 
 def elf_fixture(
@@ -22,9 +40,11 @@ def elf_fixture(
     version_definitions=(),
     separate_version_need_auxiliaries=False,
     separate_version_definition_auxiliaries=False,
+    dynamic_symbols=None,
+    include_versym=True,
 ):
     string_table = bytearray(b"\x00")
-    string_offsets = {}
+    string_offsets = {"": 0}
 
     def add_string(value):
         if value not in string_offsets:
@@ -35,12 +55,17 @@ def elf_fixture(
     need_groups = list(version_needs)
     for library, names in need_groups:
         add_string(library)
-        for name, _ in names:
+        for name, *_ in names:
             add_string(name)
     for name, _ in version_definitions:
         add_string(name)
+    if dynamic_symbols is not None:
+        for symbol in dynamic_symbols:
+            add_string(symbol["name"])
     need_data = bytearray()
-    need_section_offset = 64 + 4 * 64 + len(string_table)
+    section_count = 4 + (1 + int(include_versym) if dynamic_symbols is not None else 0)
+    string_offset = 64 + section_count * 64
+    need_section_offset = string_offset + len(string_table)
     if separate_version_need_auxiliaries:
         need_headers = bytearray()
         need_auxiliaries = bytearray()
@@ -50,9 +75,10 @@ def elf_fixture(
             auxiliary_offset = header_size + len(need_auxiliaries) - header_offset
             next_record = 16 if group_index + 1 < len(need_groups) else 0
             need_headers.extend(struct.pack("<HHIII", 1, len(names), string_offsets[library], auxiliary_offset, next_record))
-            for name_index, (name, hash_value) in enumerate(names):
+            for name_index, version in enumerate(names):
+                name, hash_value, *flags = version
                 next_auxiliary = 16 if name_index + 1 < len(names) else 0
-                need_auxiliaries.extend(struct.pack("<IHHII", hash_value, 0, 2 + name_index, string_offsets[name], next_auxiliary))
+                need_auxiliaries.extend(struct.pack("<IHHII", hash_value, flags[0] if flags else 0, 2 + name_index, string_offsets[name], next_auxiliary))
         need_data.extend(need_headers)
         need_data.extend(need_auxiliaries)
     else:
@@ -60,9 +86,10 @@ def elf_fixture(
             record_size = 16 + 16 * len(names)
             next_record = record_size if group_index + 1 < len(need_groups) else 0
             need_data.extend(struct.pack("<HHIII", 1, len(names), string_offsets[library], 16, next_record))
-            for name_index, (name, hash_value) in enumerate(names):
+            for name_index, version in enumerate(names):
+                name, hash_value, *flags = version
                 next_auxiliary = 16 if name_index + 1 < len(names) else 0
-                need_data.extend(struct.pack("<IHHII", hash_value, 0, 2 + name_index, string_offsets[name], next_auxiliary))
+                need_data.extend(struct.pack("<IHHII", hash_value, flags[0] if flags else 0, 2 + name_index, string_offsets[name], next_auxiliary))
 
     definition_data = bytearray()
     definition_section_offset = need_section_offset + len(need_data)
@@ -85,21 +112,248 @@ def elf_fixture(
             definition_data.extend(struct.pack("<HHHHIII", 1, 0, 2 + index, 1, hash_value, 20, next_record))
             definition_data.extend(struct.pack("<II", string_offsets[name], 0))
 
-    string_offset = 64 + 4 * 64
     section_offset = 64
     ident = b"\x7fELF" + bytes((2, 1, 1)) + bytes(9)
-    header = struct.pack("<HHIQQQIHHHHHH", 3, 183, 1, 0, 0, section_offset, 0, 64, 0, 0, 64, 4, 0)
+    header = struct.pack("<HHIQQQIHHHHHH", 3, 183, 1, 0, 0, section_offset, 0, 64, 0, 0, 64, section_count, 0)
     section_headers = [bytes(64)]
     section_headers.append(struct.pack("<IIQQQQIIQQ", 0, SHT_STRTAB, 0, 0, string_offset, len(string_table), 0, 0, 1, 0))
     section_headers.append(struct.pack("<IIQQQQIIQQ", 0, SHT_GNU_VERNEED, 0, 0, need_section_offset, len(need_data), 1, 0, 4, 0))
     section_headers.append(struct.pack("<IIQQQQIIQQ", 0, SHT_GNU_VERDEF, 0, 0, definition_section_offset, len(definition_data), 1, 0, 4, 0))
-    data = ident + header + b"".join(section_headers) + bytes(string_table) + bytes(need_data) + bytes(definition_data)
+    dynamic_symbol_data = bytearray()
+    version_symbol_data = bytearray()
+    if dynamic_symbols is not None:
+        symbol_rows = [
+            {"name": "", "binding": 0, "type": 0, "visibility": 0, "section_index": 0, "version_index": 0}
+        ] + list(dynamic_symbols)
+        for symbol in symbol_rows:
+            name_offset = add_string(symbol["name"])
+            info = (symbol["binding"] << 4) | symbol["type"]
+            dynamic_symbol_data.extend(
+                struct.pack(
+                    "<IBBHQQ",
+                    name_offset,
+                    info,
+                    symbol["visibility"],
+                    symbol["section_index"],
+                    0,
+                    0,
+                )
+            )
+            version_index = symbol["version_index"] | (0x8000 if symbol.get("hidden", False) else 0)
+            version_symbol_data.extend(struct.pack("<H", version_index))
+        dynamic_symbol_offset = definition_section_offset + len(definition_data)
+        section_headers.append(
+            struct.pack(
+                "<IIQQQQIIQQ",
+                0,
+                11,
+                0,
+                0,
+                dynamic_symbol_offset,
+                len(dynamic_symbol_data),
+                1,
+                1,
+                8,
+                24,
+            )
+        )
+        if include_versym:
+            version_symbol_offset = dynamic_symbol_offset + len(dynamic_symbol_data)
+            section_headers.append(
+                struct.pack(
+                    "<IIQQQQIIQQ",
+                    0,
+                    0x6FFFFFFF,
+                    0,
+                    0,
+                    version_symbol_offset,
+                    len(version_symbol_data),
+                    4,
+                    0,
+                    2,
+                    2,
+                )
+            )
+    data = (
+        ident
+        + header
+        + b"".join(section_headers)
+        + bytes(string_table)
+        + bytes(need_data)
+        + bytes(definition_data)
+        + bytes(dynamic_symbol_data)
+        + (bytes(version_symbol_data) if dynamic_symbols is not None and include_versym else b"")
+    )
     return data, {"version_needs": need_section_offset}
 
 
 class ElfVersionRecordTests(unittest.TestCase):
     def test_sysv_hash_matches_a_known_elf_hash_vector(self):
         self.assertEqual(sysv_elf_hash("printf"), 0x077905A6)
+
+    def test_dynamic_symbol_version_index_maps_to_need_label_and_hidden_bit(self):
+        version_name = "LIBC_1"
+        consumer, _ = elf_fixture(
+            version_needs=(("libc.so", ((version_name, sysv_elf_hash(version_name)),)),),
+            dynamic_symbols=(dynamic_symbol("required", STB_GLOBAL, 0, 2, hidden=True),),
+        )
+
+        imported = parse_dynamic_symbols(consumer)[1]
+
+        self.assertEqual(imported.name, "required")
+        self.assertEqual(imported.binding, STB_GLOBAL)
+        self.assertEqual(imported.symbol_type, STT_FUNC)
+        self.assertEqual(imported.visibility, STV_DEFAULT)
+        self.assertEqual(imported.version.state, "required")
+        self.assertEqual(imported.version.name, version_name)
+        self.assertEqual(imported.version.library, "libc.so")
+        self.assertTrue(imported.version.hidden)
+
+    def test_exact_symbol_and_version_candidate_is_associated_per_import(self):
+        version_name = "LIBC_1"
+        consumer, _ = elf_fixture(
+            version_needs=(("libc.so", ((version_name, sysv_elf_hash(version_name)),)),),
+            dynamic_symbols=(dynamic_symbol("required", STB_GLOBAL, 0, 2),),
+        )
+        provider, _ = elf_fixture(
+            version_definitions=((version_name, sysv_elf_hash(version_name)),),
+            dynamic_symbols=(dynamic_symbol("required", STB_GLOBAL, 1, 2, hidden=True),),
+        )
+
+        result = audit_symbol_compatibility(consumer, {"libc.so": provider})
+
+        self.assertEqual(result["import_count"], 1)
+        self.assertEqual(result["classification_counts"]["exact_symbol_and_version_candidate"], 1)
+        self.assertTrue(result["all_imports_classified"])
+        self.assertTrue(result["imports"][0]["candidates"][0]["version_hidden"])
+
+    def test_weak_import_and_weak_only_provider_are_recorded_as_optional(self):
+        version_name = "LIBC_1"
+        consumer, _ = elf_fixture(
+            version_needs=(("libc.so", ((version_name, sysv_elf_hash(version_name), 2),)),),
+            dynamic_symbols=(dynamic_symbol("optional", STB_GLOBAL, 0, 2),),
+        )
+        provider, _ = elf_fixture(
+            version_definitions=((version_name, sysv_elf_hash(version_name)),),
+            dynamic_symbols=(dynamic_symbol("optional", STB_WEAK, 1, 2),),
+        )
+
+        result = audit_symbol_compatibility(consumer, {"libc.so": provider})
+
+        self.assertEqual(result["optional_import_count"], 1)
+        self.assertEqual(result["required_import_count"], 0)
+        self.assertEqual(result["classification_counts"]["weak_only_provider_candidate"], 1)
+        self.assertFalse(result["imports"][0]["required"])
+
+    def test_weak_binding_makes_an_import_optional(self):
+        version_name = "LIBC_1"
+        consumer, _ = elf_fixture(
+            version_needs=(("libc.so", ((version_name, sysv_elf_hash(version_name)),)),),
+            dynamic_symbols=(dynamic_symbol("optional", STB_WEAK, 0, 2),),
+        )
+        provider, _ = elf_fixture(
+            version_definitions=((version_name, sysv_elf_hash(version_name)),),
+            dynamic_symbols=(dynamic_symbol("optional", STB_GLOBAL, 1, 2),),
+        )
+
+        result = audit_symbol_compatibility(consumer, {"libc.so": provider})
+
+        self.assertEqual(result["optional_import_count"], 1)
+        self.assertEqual(result["classification_counts"]["exact_symbol_and_version_candidate"], 1)
+        self.assertFalse(result["imports"][0]["required"])
+
+    def test_name_match_with_different_version_is_not_an_exact_candidate(self):
+        required_name = "LIBC_1"
+        provided_name = "LIBC_2"
+        consumer, _ = elf_fixture(
+            version_needs=(("libc.so", ((required_name, sysv_elf_hash(required_name)),)),),
+            dynamic_symbols=(dynamic_symbol("required", STB_GLOBAL, 0, 2),),
+        )
+        provider, _ = elf_fixture(
+            version_definitions=((provided_name, sysv_elf_hash(provided_name)),),
+            dynamic_symbols=(dynamic_symbol("required", STB_GLOBAL, 1, 2),),
+        )
+
+        result = audit_symbol_compatibility(consumer, {"libc.so": provider})
+
+        self.assertEqual(result["classification_counts"]["version_mismatch"], 1)
+
+    def test_defined_local_version_index_is_not_an_export_candidate(self):
+        version_name = "LIBC_1"
+        consumer, _ = elf_fixture(
+            version_needs=(("libc.so", ((version_name, sysv_elf_hash(version_name)),)),),
+            dynamic_symbols=(dynamic_symbol("required", STB_GLOBAL, 0, 2),),
+        )
+        provider, _ = elf_fixture(
+            version_definitions=((version_name, sysv_elf_hash(version_name)),),
+            dynamic_symbols=(dynamic_symbol("required", STB_GLOBAL, 1, 0),),
+        )
+
+        result = audit_symbol_compatibility(consumer, {"libc.so": provider})
+
+        self.assertEqual(result["classification_counts"]["missing_provider"], 1)
+
+    def test_unversioned_provider_name_match_is_not_promoted_to_version_match(self):
+        version_name = "LIBC_1"
+        consumer, _ = elf_fixture(
+            version_needs=(("libc.so", ((version_name, sysv_elf_hash(version_name)),)),),
+            dynamic_symbols=(dynamic_symbol("required", STB_GLOBAL, 0, 2),),
+        )
+        provider, _ = elf_fixture(
+            dynamic_symbols=(dynamic_symbol("required", STB_GLOBAL, 1),),
+            include_versym=False,
+        )
+
+        result = audit_symbol_compatibility(consumer, {"libc.so": provider})
+
+        self.assertEqual(result["classification_counts"]["name_match_with_unresolved_version"], 1)
+
+    def test_duplicate_exact_symbol_candidates_are_ambiguous(self):
+        version_name = "LIBC_1"
+        consumer, _ = elf_fixture(
+            version_needs=(("libc.so", ((version_name, sysv_elf_hash(version_name)),)),),
+            dynamic_symbols=(dynamic_symbol("required", STB_GLOBAL, 0, 2),),
+        )
+        provider, _ = elf_fixture(
+            version_definitions=((version_name, sysv_elf_hash(version_name)),),
+            dynamic_symbols=(
+                dynamic_symbol("required", STB_GLOBAL, 1, 2),
+                dynamic_symbol("required", STB_GLOBAL, 1, 2),
+            ),
+        )
+
+        result = audit_symbol_compatibility(consumer, {"libc.so": provider})
+
+        self.assertEqual(result["classification_counts"]["multiple_ambiguous_provider_candidates"], 1)
+
+    def test_missing_provider_unversioned_import_and_missing_index_metadata_are_distinct(self):
+        version_name = "LIBC_1"
+        versioned, _ = elf_fixture(
+            version_needs=(("libc.so", ((version_name, sysv_elf_hash(version_name)),)),),
+            dynamic_symbols=(dynamic_symbol("required", STB_GLOBAL, 0, 2),),
+        )
+        unversioned, _ = elf_fixture(
+            dynamic_symbols=(dynamic_symbol("plain", STB_GLOBAL, 0, 1),),
+        )
+        unresolved, _ = elf_fixture(
+            dynamic_symbols=(dynamic_symbol("unknown", STB_GLOBAL, 0, 2),),
+        )
+
+        missing = audit_symbol_compatibility(versioned, {})
+        plain = audit_symbol_compatibility(unversioned, {})
+        insufficient = audit_symbol_compatibility(unresolved, {})
+
+        self.assertEqual(missing["classification_counts"]["missing_provider"], 1)
+        self.assertEqual(plain["classification_counts"]["unversioned_import"], 1)
+        self.assertEqual(insufficient["classification_counts"]["insufficient_metadata"], 1)
+
+    def test_dynamic_symbol_version_table_count_mismatch_is_rejected(self):
+        elf, _ = elf_fixture(dynamic_symbols=(dynamic_symbol("plain", STB_GLOBAL, 0),))
+        malformed = bytearray(elf)
+        struct.pack_into("<Q", malformed, 64 + 5 * 64 + 32, 2)
+
+        with self.assertRaisesRegex(ElfVersionAuditError, "dynamic_symbol_version_count_mismatch"):
+            parse_dynamic_symbols(bytes(malformed))
 
     def test_matching_requirement_and_provider_hashes_are_counted(self):
         names = [("LIBC", sysv_elf_hash("LIBC")), ("LIBC_N", sysv_elf_hash("LIBC_N"))]
@@ -287,6 +541,73 @@ class ElfVersionRecordTests(unittest.TestCase):
             (provider_dir / name).symlink_to(outside_path)
             result = subprocess.run(
                 [sys.executable, str(script), str(consumer_path), str(provider_dir)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("invalid_provider_path", result.stderr)
+        self.assertNotIn(directory, result.stdout)
+        self.assertNotIn(directory, result.stderr)
+
+    def test_symbol_cli_outputs_only_aggregate_classifications(self):
+        version_name = "LIBC_1"
+        consumer, _ = elf_fixture(
+            version_needs=(("libc.so", ((version_name, sysv_elf_hash(version_name)),)),),
+            dynamic_symbols=(dynamic_symbol("private_symbol_name", STB_GLOBAL, 0, 2),),
+        )
+        provider, _ = elf_fixture(
+            version_definitions=((version_name, sysv_elf_hash(version_name)),),
+            dynamic_symbols=(dynamic_symbol("private_symbol_name", STB_GLOBAL, 1, 2),),
+        )
+        script = Path(__file__).parent / "elf_version_records" / "audit.py"
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            consumer_path = root / "consumer.elf"
+            provider_dir = root / "providers"
+            provider_dir.mkdir()
+            consumer_path.write_bytes(consumer)
+            (provider_dir / "libc.so").write_bytes(provider)
+            result = subprocess.run(
+                [sys.executable, str(script), "--symbols", str(consumer_path), str(provider_dir)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+
+        summary = json.loads(result.stdout)
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(summary["import_count"], 1)
+        self.assertEqual(summary["versioned_import_count"], 1)
+        self.assertEqual(summary["unversioned_import_count"], 0)
+        self.assertEqual(summary["classification_counts"]["exact_symbol_and_version_candidate"], 1)
+        self.assertTrue(summary["all_imports_classified"])
+        self.assertNotIn("private_symbol_name", result.stdout)
+        self.assertNotIn(directory, result.stdout)
+        self.assertNotIn(directory, result.stderr)
+
+    def test_symbol_cli_rejects_provider_symlink_outside_selected_directory(self):
+        consumer, _ = elf_fixture(
+            version_needs=(("libc.so", (("LIBC", sysv_elf_hash("LIBC")),)),),
+            dynamic_symbols=(dynamic_symbol("required", STB_GLOBAL, 0, 2),),
+        )
+        provider, _ = elf_fixture(
+            version_definitions=(("LIBC", sysv_elf_hash("LIBC")),),
+            dynamic_symbols=(dynamic_symbol("required", STB_GLOBAL, 1, 2),),
+        )
+        script = Path(__file__).parent / "elf_version_records" / "audit.py"
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            consumer_path = root / "consumer.elf"
+            provider_dir = root / "providers"
+            provider_dir.mkdir()
+            consumer_path.write_bytes(consumer)
+            outside_path = root / "outside.so"
+            outside_path.write_bytes(provider)
+            (provider_dir / "libc.so").symlink_to(outside_path)
+            result = subprocess.run(
+                [sys.executable, str(script), "--symbols", str(consumer_path), str(provider_dir)],
                 capture_output=True,
                 text=True,
                 check=False,
