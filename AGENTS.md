@@ -4,6 +4,15 @@
 
 Advance documented, reproducible, software-only research toward owner-controlled OS support for the Huawei MatePad Mini. Primary target is the owner's MLR-W09 on HarmonyOS 4.3.0.118(C301E3R1P2). Other models/firmware are separate targets until verified. Preserve the working tablet above all milestones.
 
+## Research subject
+
+The research subject is the tablet and its firmware. The owner's Mac that runs the agent (the host) is not part of the research.
+
+- Do not record, analyze, compare, or cite host hardware, CPU architecture, OS version, disk space, memory, or hostname. Do not use them to explain a result.
+- Record only the tool name and version needed to reproduce a command. Do not add host details around it.
+- When a step cannot run because of the host, write exactly `due to the host environment, unable to <step>.` Do not name the host cause.
+- Journal that blocked step with the same wording. It is a blocker on the step, not a finding about the tablet.
+
 ## Non-negotiable boundaries
 
 - Never disassemble the tablet or request test points, soldering, hardware probing, voltage/clock manipulation or chip removal. No exceptions on the owner's unit.
@@ -16,7 +25,7 @@ Advance documented, reproducible, software-only research toward owner-controlled
 ## Workflow
 
 1. Read README, baseline, roadmap and latest journal. Review existing evidence before repeating experiments.
-2. Define one research question and expected observable result. Identify model, region, firmware, host/tool versions and risk. Prefer documentation and offline inspection first.
+2. Define one research question and expected observable result. Identify model, region, firmware, tool versions and risk. Prefer documentation and offline inspection first.
 3. Record exact safe commands, stdout/stderr or a sanitized extract, date, tool versions, exit status if captured, and artifact provenance. Do not fabricate missing output. Treat downloaded files as untrusted; do not execute vendor or community binaries automatically.
 4. Label statements **Observed**, **External**, **Inference**, **Hypothesis**, **Unknown** or **Not tested**. Cite stable URL or relative evidence file; for external sources include access date, and pin commits when available. Distinguish published claims from independently reproduced results.
 5. Append a dated journal entry with failures, changes in conclusions, blockers and next experiment. Update the baseline only with evidence; preserve historical entries. Keep tasks small and commits focused.

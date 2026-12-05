@@ -38,6 +38,7 @@ Treble and vendor separation are promising, not proof of GSI compatibility. Boot
 - [Device baseline](docs/device-baseline.md) — technical findings and uncertainties.
 - [Sources and prior art](docs/sources.md) — primary references and related work.
 - [Roadmap](docs/roadmap.md) — milestones with evidence gates.
+- [Android release targets](docs/android-release-targets.md) — stable-channel status, the latest AOSP source branch, and pinned manifest evidence.
 - [Evidence E001](evidence/2026-12-02-mlr-w09-4.3.0.118/README.md) — selected diagnostic artifacts.
 - [Evidence E002](evidence/2026-12-02-mlr-w09-4.3.0.118/E002-ota-slot-metadata.md) — read-only OTA slot property probe.
 - [Evidence E003](evidence/2026-12-02-huawei-source-tree.md) — offline inventory of the owner-supplied Huawei source tree.

@@ -13,7 +13,7 @@ Can each eligible undefined symbol in the guarded stock GLES ELF be associated w
 
 The consumer was the 6,875,640-byte stock GLES ELF recorded in E122. Its SHA-256 matched `2b49bd99d87ed0c89fe21d3307c3d582fc0faebd03f399764280060ccd2ced2e`.
 
-The private provider directory contained 15 ELF files: five selected LLNDK stubs, seven VNDK-SP stubs and the two stock vendor dependencies listed in E123/E126, plus the compiled `libnativewindow.so` extracted from the official Android 12 `aosp_arm64-exp` image in E065/E161 in place of the unversioned LLNDK stub. The 12 fetched stubs came from the E123-pinned `prebuilts/vndk/v31` commit `1a059a5a203352d3e0c2fd3ccff5719cc37fc340`. Four versioned LLNDK stub hashes matched E124. The two stock vendor files were recaptured only after the E094 four-property guard matched; their sizes matched E126. The compiled nativewindow provider matched E161's recorded digest. All binaries remained in mode-restricted private temporary storage and were not executed.
+The private provider directory contained 15 ELF files: five selected LLNDK stubs, seven VNDK-SP prebuilt providers, the two stock vendor dependencies listed in E123/E126, and the compiled `libnativewindow.so` extracted from the official Android 12 `aosp_arm64-exp` image in E065/E161 in place of the unversioned LLNDK stub. The 12 fetched LLNDK/VNDK-SP files came from the E123-pinned `prebuilts/vndk/v31` commit `1a059a5a203352d3e0c2fd3ccff5719cc37fc340`. Four versioned LLNDK stub hashes matched E124. The two stock vendor files were recaptured only after the E094 four-property guard matched; their sizes matched E126. The compiled nativewindow provider matched E161's recorded digest. All binaries remained in mode-restricted private temporary storage and were not executed.
 
 **Tools:** Python 3.14.4 standard library; curl 8.7.1; Android Debug Bridge 1.0.41 / platform-tools 37.0.1-15733141; macOS 27.2.1. No repository dependency changed.
 
@@ -59,7 +59,7 @@ For this selected provider set, every versioned stock GLES import has one exact 
 
 ## Limitations and unknowns
 
-This is a static ELF metadata comparison. It does not establish function or object ABI compatibility, calling convention, relocation compatibility, provider SONAME identity, Android linker search order, namespace admission, dependency load order, successful linking, runtime loading, GLES initialization or graphics acceleration. The other provider artifacts are selected VNDK stubs and stock vendor files; their presence in a generated or signed compliance image is not established. The compiled nativewindow provider is from the app-testing image, not the separately identified signed compliance target.
+This is a static ELF metadata comparison. It does not establish function or object ABI compatibility, calling convention, relocation compatibility, provider SONAME identity, Android linker search order, namespace admission, dependency load order, successful linking, runtime loading, GLES initialization or graphics acceleration. The other provider artifacts are selected VNDK 31 prebuilt providers and stock vendor files; their presence in a generated or signed compliance image is not established. The compiled nativewindow provider is from the app-testing image, not the separately identified signed compliance target.
 
 The 152 unversioned imports are not assigned to a specific `DT_NEEDED` provider by this audit. This result does not replace G022's namespace and search-scope model.
 
@@ -80,6 +80,7 @@ A separate GPT-6-Luna reviewer audited the parser and tests, independently ran t
 - [E126: stock vendor export screen](2026-12-04-stock-gles-vendor-export-screen.md)
 - [E160: G019 unmatched-import classification](2026-12-04-g019-gles-unmatched-import.md)
 - [E161: compiled Android 12 nativewindow provider](2026-12-04-g021-nativewindow-provider.md)
+- [E175: QPR2 VNDK 31 provider inputs and GLES name candidates](2026-12-05-g051-qpr2-vndk31-provider-candidates.md)
 - [LSB Core 5.0 ELF symbol-version specification, page 42](https://refspecs.linuxbase.org/LSB_5.0.0/LSB-Core-generic/LSB-Core-generic.pdf#page=42), accessed 2026-12-04.
 - [LLVM ELF constants at pinned commit](https://llvm.googlesource.com/llvm-project/llvm/%2B/b4656fe19c50f9b0c8af4366cea0d887d956bf52/include/llvm/BinaryFormat/ELF.h), accessed 2026-12-04.
 - [GNU binutils ELF version constants at pinned commit](https://gnu.googlesource.com/binutils-gdb/%2B/37f7f684de0e53c8add5ff43d73082bf98985321/include/elf/common.h), accessed 2026-12-04.
