@@ -3234,3 +3234,47 @@ A separate diagnostic added a private synthetic manifest fragment with kernel ta
 **Primary researcher:** Codex GPT-6-luna (max). No independent review or human validation recorded.
 
 **Next:** Use the private hash-bound capture as input to G017's reproducible VINTF runner. Keep the kernel FCM gap explicit and do not promote the candidate config into a claim about the installed firmware.
+
+
+# 2026-12-04: Entry 164: G017 reproducible Android 12 VINTF validation
+
+**Goal:** G017, make the VINTF result reproducible from attributable, hash-bound private inputs and verify optional HAL and negative checker behavior.
+
+**Question:** Can a second researcher reproduce the metadata-only result and distinguish absence, optional HALs, required-instance failures, version mismatches and malformed XML?
+
+**Method:** Fixed the shared VINTF parser to read `<hal optional>` from the correct attribute, default it to `false`, and include it in normalized comparison tuples. Added a private-bundle validator and a networkless, read-only-container runner for the pinned Android 12 CI `checkvintf` artifact. The bundle contains 25 partition XML files and separate live/candidate configs. The manifest SHA-256 is `a83ad8afcf9132aa858027c8496b72b3eb55f1132345c75643e966db593cb2ed`. The fresh guarded system-manifest read matched E121's 3,004-byte private candidate digest. Raw XML/config inputs and the bundle remain outside Git.
+
+**Observed:** Focused parser and comparator tests passed 9/9 and 11/11; the runner and fixture tests passed 8/8. The checker returned metadata-only `COMPATIBLE` with exit 0. Live and candidate kernel-inclusive cases returned `INCOMPATIBLE` with exit 65 because kernel FCM is unspecified. Four fixtures returned expected results: absent optional HAL compatible; missing required instance incompatible; version mismatch incompatible; malformed manifest checker error with exit 70.
+
+**Independent reproduction:** A second GPT-6-luna agent verified the private manifest and independently reran all three real-input cases and four fixtures. It matched the 25-file count, checker/image/config digests, result codes and stable stdout summaries. No human validation recorded.
+
+**Operational limitation:** After the successful full fixture run and independent reproduction, a redundant rerun initially exceeded host storage while copying the checker. The harness was changed to reuse a hard link; three fixtures passed before Docker stopped responding on the malformed case. Docker Desktop reported that it was already running, but the engine query did not return. No Docker data or volumes were removed; the earlier successful full run and independent reproduction remain the fixture evidence.
+
+**Goal status:** Complete for the hash-bound offline runner and four fixtures. Exact checker source revision, signed compliance-image result and runtime behavior remain unknown.
+
+**Sources:** [E164](../evidence/2026-12-04-g017-reproducible-vintf-validation.md), [E163](../evidence/2026-12-04-g016-kernel-inclusive-vintf.md), [E121](../evidence/2026-12-04-vintf-system-manifest-tuple-comparison.md), and pinned Android 12 GSI `VintfObject.cpp`, `check_vintf.cpp` and `HostFileSystem.cpp` at commit `2e4ae1d2b76dc696733d57b556e616d658682145` (accessed 2026-12-04).
+
+**Next:** Use the guarded filtered linker-config capture for G022; keep provider-file presence and runtime behavior separate from namespace-policy admission.
+
+
+# 2026-12-05: Entry 165: G022 Android linker namespace model
+
+**Goal:** G022, compare the captured stock linker namespace with pinned Android 12 source and model the stock GLES dependency graph.
+
+**Question:** Do the stock GLES `DT_NEEDED` names pass Android 12 `sphal` namespace rules, and which static, physical-presence and dynamic-loading questions remain unresolved?
+
+**Method:** With the previously authorized read-only ADB flow, required one ready target and the exact four E094 device/build properties before streaming `/linkerconfig/ld.config.txt`. The stream was 141,666 bytes with SHA-256 `e94f38dfc7de30036dbc27cd16df7416738439ac81dfa6bd416246010eab24a9`. Parsed only allowlisted namespace metadata in memory; retained the filtered capture privately. Ran a second guarded read-only query for E122 dependencies under the allowlisted vendor/ODM library directories. No raw linker config, ELF, serial, symbol name or unfiltered output entered Git. No device state changed.
+
+**Observed:** The captured `[system]` `sphal` section is isolated and visible. Its search paths, permitted paths and ordered links match the pinned Android 12 GSI source model. The stock and source-model VNDK search paths also match. The candidate default namespace begins with `/system/${LIB}`. All 15 GLES direct dependencies are namespace-policy eligible: six LLNDK names pass the `default` link allowlist, seven VNDK-SP names pass `vndk`, and two vendor-private names are in the local `/vendor/lib64` search path. E127's 11 transitive edges remain within the same 15-name direct dependency set.
+
+The two local vendor names were physically found on the stock target but are absent from the checked LLNDK/VNDK-SP inventories. Namespace path admission does not establish that they satisfy the SP-HAL VNDK contract. E161 confirms candidate `libnativewindow.so` at `/system/lib64` in the `aosp_arm64-exp` app-testing image; presence of the other candidate system provider files was not checked. E162's 270 GLES imports are all strong: 118 have exact versioned static candidates and 152 are unversioned. The consumer and inspected nativewindow provider are ELF64 little-endian AArch64. The GLES ELF imports `dlopen` and `dlsym`; no literal dynamic targets were identified.
+
+**Synthetic verification:** `python3 -m unittest discover -s scripts/linker_namespace -p 'test_*.py'` passed 10/10. The model CLI consumed the private filtered capture and exited 0, reporting 15 direct route/name-filter results, the transitive closure, the stock/source namespace comparison and candidate provider-presence limits.
+
+**Corrections and limits:** An attempted private binary copy failed when host storage was low; the inspection continued in memory and retained no raw binary. The host did not have `debugfs` available for a separate candidate provider-file scan, so file presence beyond E161's `libnativewindow.so` remains unknown. Android generates the exact linker config at boot from runtime/Apex/product state; the candidate profile is source-backed, not an exact generated file. This model does not establish process assignment, loaded-object order, relocations, dynamic `dlopen` targets, boot or GLES runtime behavior.
+
+**Goal status:** Complete as a source-backed static namespace model. Runtime resolution and candidate file availability for most providers remain unknown.
+
+**Sources:** [E165](../evidence/2026-12-05-g022-linker-namespace-model.md), [E076](../evidence/2026-12-03-mlr-w09-4.3.0.118/E076-live-vulkan-sphal-search-paths.md), [E122](../evidence/2026-12-04-stock-gles-elf-dependency-screen.md), [E123](../evidence/2026-12-04-stock-gles-vndk-name-mapping.md), [E127](../evidence/2026-12-04-stock-gles-vendor-dependency-closure.md), and E160–E162.
+
+**Next:** Keep Track A conclusions bounded to the evidence. The signed compliance image, exact generated candidate linker config and runtime behavior remain unverified; no device-state experiment was performed.

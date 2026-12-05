@@ -240,7 +240,8 @@ def linked_admission(
         path_result = path_admission(target, provider_path, bitness)
         if path_result.startswith("blocked") or path_result == "invalid_path":
             return "target_namespace_path_blocked"
-    return "allowed_by_namespace_link"
+        return "allowed_by_namespace_link_and_target_path"
+    return "name_allowed_by_namespace_link"
 
 
 def ordered_library_namespaces(source: Namespace, soname: str) -> tuple[str, ...]:
@@ -265,11 +266,11 @@ def resolve_symbol(
                 continue
             if required_hash is not None and candidate.version_hash != required_hash:
                 continue
-            if not candidate.default_version:
-                continue
+        elif candidate.version is not None and not candidate.default_version:
+            continue
         return {"status": "resolved", "namespace": candidate.namespace}
     if binding == "WEAK":
-        return {"status": "unresolved_weak_zero", "namespace": None}
+        return {"status": "unresolved_weak_allowed", "namespace": None}
     if binding != "GLOBAL":
         raise ModelError("unsupported_symbol_binding")
     return {"status": "unresolved_strong_error", "namespace": None}
@@ -327,7 +328,11 @@ def classification(soname: str) -> tuple[str, str, str | None]:
     raise ModelError("unclassified_dependency")
 
 
-def route(namespace_map: dict[str, Namespace], soname: str) -> str:
+def route(
+    namespace_map: dict[str, Namespace],
+    soname: str,
+    candidate_provider_path: str | None = None,
+) -> str:
     source = namespace_map["sphal"]
     category, target_name, provider_path = classification(soname)
     target = namespace_map[target_name]
@@ -335,6 +340,8 @@ def route(namespace_map: dict[str, Namespace], soname: str) -> str:
         if provider_path is None:
             return "local_path_unknown"
         return path_admission(source, provider_path)
+    if candidate_provider_path is not None:
+        provider_path = candidate_provider_path
     return linked_admission(source, target, soname, provider_path)
 
 
@@ -343,7 +350,10 @@ def dependency_records(stock: dict[str, Namespace], candidate: dict[str, Namespa
     for soname in E122_NEEDED:
         category, target, path = classification(soname)
         stock_route = route(stock, soname)
-        candidate_route = route(candidate, soname)
+        candidate_provider_path = (
+            "/system/lib64/libnativewindow.so" if soname == "libnativewindow.so" else None
+        )
+        candidate_route = route(candidate, soname, candidate_provider_path)
         if soname in LOCAL_VENDOR_NAMES:
             stock_presence = "observed_present_on_target"
             candidate_image_presence = "vendor_partition_outside_system_image"
@@ -358,8 +368,14 @@ def dependency_records(stock: dict[str, Namespace], candidate: dict[str, Namespa
             {
                 "soname": soname,
                 "class": category,
+                "sp_hal_contract_class": (
+                    "outside_LLNDK_and_VNDK_SP_inventories"
+                    if category == "vendor-local"
+                    else category
+                ),
                 "route_namespace": target,
-                "provider_path_observed": path,
+                "stock_provider_path_observed": path,
+                "candidate_provider_path_observed": candidate_provider_path,
                 "stock_policy": stock_route,
                 "candidate_policy": candidate_route,
                 "stock_target_file_presence": stock_presence,
@@ -413,8 +429,20 @@ def capture_report(capture: dict) -> dict:
                 and tuple(item.target for item in stock_sphal.links)
                 == tuple(item.target for item in candidate_sphal.links)
             ),
-            "stock_default_search_paths": list(stock["default"].search_paths),
+            "stock_default_first_search_path": (
+                stock["default"].search_paths[0] if stock["default"].search_paths else None
+            ),
+            "stock_default_search_path_count": len(stock["default"].search_paths),
             "stock_vndk_search_paths": list(stock["vndk"].search_paths),
+            "candidate_android12_system_default_first_path": "/system/${LIB}",
+            "candidate_android12_vndk_search_paths": list(candidate["vndk"].search_paths),
+            "stock_vndk_paths_match_source_model": (
+                stock["vndk"].search_paths == candidate["vndk"].search_paths
+            ),
+            "stock_default_search_begins_with_system_path": (
+                bool(stock["default"].search_paths)
+                and stock["default"].search_paths[0] == "/system/${LIB}"
+            ),
         },
         "dependency_graph": {
             "root": "libGLES_v200.so",
@@ -445,7 +473,7 @@ def capture_report(capture: dict) -> dict:
             "gles_weak_imports": 0,
             "e162_static_versioned_candidates": 118,
             "e162_static_unversioned_candidates": 152,
-            "symbol_lookup_model": "ordered namespace/provider candidates; exact version label/hash when required; strong unresolved is an error; weak unresolved is zero",
+            "symbol_lookup_model": "ordered namespace/provider candidates; exact version label/hash when required; strong unresolved is an error; unresolved weak is allowed with relocation-type-specific handling",
         },
         "dynamic_loading": {
             "gles_imports": ["dlopen", "dlsym"],

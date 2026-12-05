@@ -2,11 +2,14 @@ import unittest
 
 from model import (
     ElfAbi,
+    LLNDK_NAMES,
     ModelError,
     Namespace,
     NamespaceLink,
     SymbolCandidate,
+    VNDK_SP_NAMES,
     candidate_namespaces,
+    capture_report,
     linked_admission,
     namespace_from_values,
     ordered_library_namespaces,
@@ -42,7 +45,7 @@ namespace.sphal.links = default,vndk
         )
         self.assertEqual(
             linked_admission(sphal, profile["default"], "libnativewindow.so"),
-            "allowed_by_namespace_link",
+            "name_allowed_by_namespace_link",
         )
         self.assertEqual(
             linked_admission(sphal, profile["default"], "libnot_exported.so"),
@@ -53,6 +56,20 @@ namespace.sphal.links = default,vndk
         source = Namespace("sphal", True, True, (), (), (NamespaceLink("default", None),))
         self.assertEqual(ordered_library_namespaces(source, "libc.so"), ("default",))
         self.assertNotIn("vndk", ordered_library_namespaces(source, "libc.so"))
+
+    def test_link_fallback_order_is_preserved(self):
+        source = Namespace(
+            "sphal",
+            True,
+            True,
+            (),
+            (),
+            (NamespaceLink("rs", None), NamespaceLink("default", None)),
+        )
+        self.assertEqual(
+            ordered_library_namespaces(source, "synthetic.so"),
+            ("rs", "default"),
+        )
 
     def test_search_and_permitted_paths_have_different_depth_rules(self):
         namespace = Namespace(
@@ -104,10 +121,23 @@ namespace.sphal.links = default,vndk
         wrong_hash = resolve_symbol("synthetic_fn", "GLOBAL", candidates, "VER_A", 8, arm64)
         self.assertEqual(wrong_hash["status"], "unresolved_strong_error")
 
+    def test_unversioned_lookup_skips_nondefault_version(self):
+        candidates = (
+            SymbolCandidate("synthetic_fn", "hidden-version", "VER_OLD", 7, False),
+            SymbolCandidate("synthetic_fn", "default-version", "VER_NEW", 8, True),
+        )
+        unversioned = resolve_symbol("synthetic_fn", "GLOBAL", candidates)
+        self.assertEqual(unversioned, {"status": "resolved", "namespace": "default-version"})
+        explicitly_versioned = resolve_symbol("synthetic_fn", "GLOBAL", candidates, "VER_OLD", 7)
+        self.assertEqual(
+            explicitly_versioned,
+            {"status": "resolved", "namespace": "hidden-version"},
+        )
+
     def test_unresolved_weak_symbol_is_zero_while_strong_fails(self):
         self.assertEqual(
             resolve_symbol("missing", "WEAK", ()),
-            {"status": "unresolved_weak_zero", "namespace": None},
+            {"status": "unresolved_weak_allowed", "namespace": None},
         )
         self.assertEqual(
             resolve_symbol("missing", "GLOBAL", ()),
@@ -123,6 +153,72 @@ namespace.sphal.links = default,vndk
                 },
                 "sphal",
             )
+
+    def test_filtered_capture_reports_namespace_eligibility_separately(self):
+        settings = {
+            "namespace.sphal.isolated": [{"operation": "set", "value": "true"}],
+            "namespace.sphal.visible": [{"operation": "set", "value": "true"}],
+            "namespace.sphal.search.paths": [
+                {"operation": "set", "value": "/odm/${LIB}"},
+                {"operation": "append", "value": "/vendor/${LIB}"},
+                {"operation": "append", "value": "/vendor/${LIB}/egl"},
+                {"operation": "append", "value": "/vendor/${LIB}/hw"},
+            ],
+            "namespace.sphal.permitted.paths": [
+                {"operation": "set", "value": "/odm/${LIB}"},
+                {"operation": "append", "value": "/vendor/${LIB}"},
+                {"operation": "append", "value": "/system/vendor/${LIB}"},
+            ],
+            "namespace.sphal.links": [
+                {"operation": "set", "value": "rs,default,vndk,com_android_neuralnetworks"}
+            ],
+            "namespace.sphal.link.default.shared_libs": [
+                {"operation": "set", "value": ":".join(sorted(LLNDK_NAMES))}
+            ],
+            "namespace.sphal.link.vndk.shared_libs": [
+                {"operation": "set", "value": ":".join(sorted(VNDK_SP_NAMES))}
+            ],
+            "namespace.default.search.paths": [
+                {"operation": "set", "value": "/system/${LIB}"}
+            ],
+            "namespace.vndk.search.paths": [
+                {
+                    "operation": "set",
+                    "value": "/odm/${LIB}/vndk-sp:/vendor/${LIB}/vndk-sp:/apex/com.android.vndk.v31/${LIB}:/odm/${LIB}:/vendor/${LIB}",
+                }
+            ],
+        }
+        report = capture_report(
+            {
+                "capture_date": "2026-01-01",
+                "raw_sha256": "a" * 64,
+                "section_names": ["system"],
+                "selected_settings": {"system": settings},
+                "status": "captured_filtered_metadata",
+            }
+        )
+        edges = report["dependency_graph"]["direct_edges"]
+        self.assertEqual(len(edges), 15)
+        nativewindow = next(item for item in edges if item["soname"] == "libnativewindow.so")
+        self.assertEqual(nativewindow["candidate_provider_path_observed"], "/system/lib64/libnativewindow.so")
+        self.assertEqual(nativewindow["candidate_policy"], "allowed_by_namespace_link_and_target_path")
+        self.assertTrue(
+            all(
+                item["candidate_policy"]
+                in {
+                    "name_allowed_by_namespace_link",
+                    "allowed_by_namespace_link_and_target_path",
+                    "allowed_search_path",
+                }
+                for item in edges
+            )
+        )
+        self.assertEqual(
+            nativewindow["aosp_app_testing_system_image_presence"],
+            "observed_present_in_app_testing_image",
+        )
+        vendor_library = next(item for item in edges if item["soname"] == "libc_secshared.so")
+        self.assertEqual(vendor_library["stock_target_file_presence"], "observed_present_on_target")
 
 
 if __name__ == "__main__":
