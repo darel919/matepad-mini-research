@@ -3723,3 +3723,96 @@ This input also applies to G052. E171 now records that no formal provider check 
 **Sources:** [Wave 1 roadmap status](../docs/roadmap.md#android-17-qpr2-wave-1-status), [E175](../evidence/2026-12-05-g051-qpr2-vndk31-provider-candidates.md), [E169](../evidence/2026-12-05-g050-android17-kernel-feasibility.md), and [E184](../evidence/2026-12-05-g049-qpr2-product-systemext-matrix-path.md).
 
 **Next:** Resume formal checks only when a separately licensed framework/provider output set or a capable Linux build host becomes available. Keep all GSI-derived findings excluded.
+
+
+# 2026-12-05: Entry 187: Gate-first cycle decision package
+
+**Goals:** G053, G054, G066, and G065. Close the source and documentation cycle without device access or state changes.
+
+**Baseline and ending commit:** `aec7308981da057f2ea7ad15ebf5585434711dbe` at both start and end. `HEAD` and `origin/main` still match. The branch remains `main`. No commit or push was made. Local evidence records E185–E187 and this journal entry are uncommitted.
+
+**Target:** Huawei MatePad Mini MLR-W09 / HWMLR, HarmonyOS 4.3.0.118(C301E3R1P2). Other models and firmware remain out of scope.
+
+## Decision summary
+
+**Recommended mode:** Mode B — Maintained archive, the goalset default after G054 is BLOCKED. Stop new offline engineering and evidence generation until the owner records a decision or a documented tripwire fires. Archive maintenance and a tripwire check at an owner-selected interval remain available.
+
+**Release ceiling:** The actual MLR-W09 ceiling is **undetermined**. Android 14 is the highest checked release with FCM 4 in system source. Its T/5.10 profile has a 5.10.107 minimum when selected, above the retained 5.10.43 kernel. Complete product matrices and generated kernel results are unavailable. See [E185](../evidence/2026-12-05-g053-release-ceiling.md).
+
+**Boot and restoration:** G054 is **BLOCKED**. No lawful, model-specific boot path and verified restoration route were established for MLR-W09 on firmware `.118`. Gate D stays **BLOCKED**. Physical deployment is **NO-GO**. See [E186](../evidence/2026-12-05-g054-boot-authorization-restoration-decision.md).
+
+## Goal status and outputs
+
+| Goal | Status | Result |
+|---|---|---|
+| G053 | COMPLETE_SCOPED | Compared Android 12 through 17 QPR2 source requirements, pinned the checked repositories, and left the actual ceiling undetermined. E185 is within the eight-entry budget. |
+| G054 | BLOCKED | One bounded pass per public source class found no authorized MLR-W09 boot path with verified restoration. E186 is within the six-entry budget. |
+| G066 | COMPLETE_SCOPED | Recorded validators and tests in E187. Prepared an owner-applied README/evidence-index/roadmap patch proposal; no README or roadmap file was changed. E187 uses the one-entry budget. |
+| G065 | COMPLETE_SCOPED | This entry records the reviewed decision package. No device action or release claim was made. |
+
+**Repository readiness:** The index proposal contains 177 sorted evidence records through E187. The current README lists 155 entries through E165. The roadmap proposal shortens 17 goal evidence cells and four phase-status cells longer than 250 characters. The proposed unified diff has SHA-256 `a48446724aad4e98be764b05939532e8e66d9aab4fe831432d90705c9baff4a3`; `git apply --check` passed. The patch remains outside the repository for the owner to apply.
+
+**Executed validation:** The three repository validators passed: 186 Markdown files with no broken local links; 178 visible evidence references resolved to 183 records; 194 public evidence text files with no configured privacy marker or private artifact. The three test directories passed 86 + 8 + 10 = 104 existing tests. A focused 29-test run also passed after correcting the invocation directory. The failed initial invocation was an import-path error, not a test failure. E187 records commands and outputs.
+
+## Technical findings and corrections
+
+- E177 and E185 show FCM 4 in checked Android 12, 13, and 14 system source, with no FCM 4 in the checked Android 15, 16, or Android 17 QPR2 source. The Android 14 row is a source candidate, not a device compatibility result.
+- The Android 12 kernel-inclusive VINTF input remains `INCOMPATIBLE` under E163/E164. The Android 13–14 5.10.107 profile is conditional on selected generated inputs; it is not a generated MLR-W09 result.
+- E185 pins Android 13–14 `sphal.cc`, `vndk.cc`, `gsi_release.mk`, and the VNDK 31 library list. It confirms source-level VNDK 31 snapshot requests and seven VNDK-SP names, not a built APEX or runtime resolution.
+- E122's `libion.so` dependency does not prove ION API use. Runtime ION or DMA-BUF behavior remains unknown.
+- The current official GSI listing shows Android 17 and QPR1 stable, QPR2 and QPR3 Beta, with QPR3 the latest listed beta. This is GSI channel status, not a source-availability or MLR-W09 target claim.
+- The independent review found that the first E185 draft omitted the QPR3 Beta result and Android 13–14 VNDK/linker source pins. E185 now records both corrections. The reviewer re-fetched all 12 Android 12–14 selected files and matched the recorded SHA-256 values.
+- The independent reviewer opened the generic Huawei restore page and saw generic HiSuite/eRecovery guidance that did not name MLR-W09 or `.118`. This differed from the browser error recorded in E186 but did not change the restoration conclusion.
+
+## Gate and blocker status
+
+| Gate | Status | Blocking input |
+|---|---|---|
+| A — Lawful source and artifacts | Partial | Per-file license coverage and a separately licensed framework/provider output set remain unavailable. |
+| B — Reproducible device product | Not demonstrated | No device-specific product build or attributable generated artifacts. |
+| C — Offline compatibility | Incomplete | Full product matrices, provider closure, policy, and API artifact checks are absent. |
+| D — Authorized boot and recovery | **Blocked** | No authorized exact-model route and verified restoration package/path. |
+| E — Native boot | Not tested | Depends on Gate D and separate owner approval. |
+| F — Hardware and security | Not tested | No authorized native boot or hardware validation. |
+| G — Modern APIs | Not tested | No generated target build or native device execution. |
+| H — Safe installation and release | Not demonstrated | Authorization, restoration, licensing, independent human validation, and a tested install path are missing. |
+
+## Alternatives, reversibility, and risk
+
+| Mode | Assessment | Reversibility and risk | Change condition |
+|---|---|---|---|
+| A — Engineering | Not recommended while Gate D is blocked and the release ceiling is undetermined. Source work does not authorize boot or installation. | Returning to an archive is administratively reversible. Any future device action carries unacceptable unverified recovery risk under current evidence. | A public tripwire establishes a model-specific authorized path and verified restoration; the owner separately decides to enter engineering. |
+| B — Maintained archive | Recommended by G054 and the goalset default. It preserves the tablet and the useful negative decision. | Reversible by owner decision or a tripwire. No device risk when no device operation is made. | Reopen G054 only when a listed public tripwire appears, then perform one bounded pass. |
+| C — Pivot | Not selected. It would change safety rules, device, or target and requires a new goalset. | The research scope can be changed, but a new target introduces new evidence and hardware risks. | Owner explicitly chooses a different device or rules. |
+
+**Offline engineering:** **NO-GO** for new builds, ROM engineering, or evidence generation under Mode B. Archive maintenance and tripwire checks are allowed at the owner's chosen interval. **Physical deployment:** **NO-GO**, separately from the offline decision.
+
+## Ranked human-validation list
+
+1. **Gate D and restoration, highest consequence.** Re-run the four source-class queries in E186, open the cited public documentation, and check that any proposed route names the exact model and firmware and identifies a verified restore target. Do not infer absence from inaccessible records. Stop after one bounded pass; do not query or change the tablet.
+2. **Release ceiling and source pins.** Re-run E185's `git ls-remote` commands and Gitiles SHA checks, compare FCM 4 files, kernel profiles, API levels, and VNDK linker inputs, then verify whether complete generated MLR-W09 matrices exist under permitted terms. Stop before claiming a product result without those inputs.
+3. **Android 12 reference VINTF result.** With the private hash-bound manifest available, run the five E164 reproduction commands: `validate`, metadata, live, candidate, and fixtures. Compare checker, config, and input hashes and preserve the distinction between app-testing metadata `COMPATIBLE` and kernel-inclusive `INCOMPATIBLE`. This does not validate boot or runtime behavior.
+4. **Source provenance and licensing.** Compare the exact Huawei archive provenance with E085/E120/E152/E156, inspect file-level license and notice coverage for any proposed reuse, and leave unknowns open. Marker counts do not grant redistribution rights.
+5. **Hardware, security, and installability.** Before any future release claim, require a separately authorized path after Gate D, a human-reviewed restoration plan, and independent validation of boot, display, touch, graphics, storage, radio, power, and security on suitable hardware. This cycle performed no such test.
+
+No human validator has been assigned. Agent review does not count as human or hardware validation.
+
+## License options and owner decisions
+
+The following are options only; no license was selected. Code options include MIT, BSD-3-Clause, Apache-2.0, MPL-2.0, GPL-2.0-only, and GPL-3.0-only. Documentation options include CC-BY-4.0. Existing third-party material keeps its own terms. E185 records that AOSP defaults do not replace file-level review.
+
+| # | Owner decision | Default if unanswered |
+|---:|---|---|
+| 1 | Keep the current no-exploit, no-vendor-contact, no-hardware-work rules for this device? | Yes; G054 remains blocked and Mode B applies. |
+| 2 | Accept the FCM-bounded target or retain Android 17 as a Stretch goal? | Accept the ceiling; park Stretch. |
+| 3 | Provide compute for AOSP builds or declare builds out of scope? | Builds out of scope. |
+| 4 | Name a human validator and rank the findings for review? | None; claims remain agent-reviewed only. |
+| 5 | Select a license for original code and documentation? | Unlicensed; no reuse promise. |
+| 6 | Choose the Mode B tripwire review interval? | Quarterly is a suggestion, not yet agreed. |
+| 7 | Continue on this device or pivot to hardware with an open bootloader? | Continue as a maintained archive. |
+
+## Next experiment and stop condition
+
+No technical experiment is open now. If the owner retains Mode B and a dated public tripwire appears, perform one bounded public-source check of that exact claim, with access date and source recorded. The check depends on a new model-specific unlock/recovery source, reproducible Kirin 9010-class prior art, an exact `.118` package with restoration support, or a published unlock-policy change. Stop after checking whether authorization and restoration are both established. If not, keep Gate D blocked. No device access or state-changing action is authorized by this entry.
+
+**Cycle status:** Complete. Evidence generation pauses until the owner records a decision.
