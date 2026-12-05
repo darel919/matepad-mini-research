@@ -3477,3 +3477,249 @@ This input also applies to G052. E171 now records that no formal provider check 
 **Sources:** [E179](../evidence/2026-12-05-g050-qpr2-kernel-matrix-vts-path.md), [E173](../evidence/2026-12-05-g050-qpr2-5-10-kernel-configs.md), [E163](../evidence/2026-12-04-g016-kernel-inclusive-vintf.md), [E168](../evidence/2026-12-05-g049-android17-vintf-assessment.md), and [E177](../evidence/2026-12-05-g049-cross-version-fcm4-source-survey.md).
 
 **Next:** Keep the VINTF and VTS conclusions conditional until complete Android 17 framework inputs with terms permitting this OS-feasibility check are available.
+
+
+# 2026-12-05: Entry 175: QPR2 kernel requirement and graphics path refinement
+
+**Goals:** G050 and G052, separate normative Android 17 kernel requirements from AOSP profile checks, and compare QPR2's source-level graphics routes with the retained main vendor manifest.
+
+**Method:** Read the pinned QPR2 `kernel/configs` README and Android 17 CDD, then fetched and hashed QPR2 `frameworks/native` composer and gralloc sources. Source refs and hashes are recorded in E171 and E173. No device, GSI, provider output or binary was accessed.
+
+**Observed:** The kernel-config README distinguishes required base config fragments from optional recommended settings, but its general launch-level upgrade discussion does not override E179's explicit QPR2 FCM 7 → T/5.10 matrix dependency. The Android 17 CDD separately defines MUST requirements and strongly recommended protections. E173 now records the requirements that can be separated from the available sanitized evidence, and does not treat the absence of `CONFIG_ARM64_SW_TTBR0_PAN` alone as a CDD failure because the CDD allows hardware PAN/PXN or equivalent implementations.
+
+**Observed:** QPR2 SurfaceFlinger source selects the HIDL composer path for a non-AIDL service name and its HIDL client handles Composer 2.4. QPR2 gralloc source can use the HIDL mapper/allocator 2.x path when the product predicate does not require mapper 4 or newer. Those paths correspond to E001's main-manifest composer 2.4, passthrough mapper 2.1 and allocator 2.0 declarations. The product flag, complete vendor/ODM declarations, runtime service registration and load behavior remain unknown.
+
+**Limit:** The owner confirmed that no separately licensed Android 17 framework/provider output set is available for formal G049/G052 checks. All findings derived from the previously accessed app-testing GSI remain excluded. No formal QPR2 VINTF or provider result is claimed; no device or runtime work was performed.
+
+**Independent review:** GPT-6 Luna xhigh checked E171's EGL, composer and gralloc source claims and their conditional comparison with E001. It confirmed that E173 separates CDD MUST requirements from strong recommendations and does not treat the missing SW-PAN symbol alone as a CDD failure. No further correction was requested. No human validation recorded.
+
+**Goal status:** G050 remains incomplete pending complete generated matrices and formal validation. G052 remains partial at source-route and provider-name-candidate level. G049 remains formally unavailable without complete licensed framework inputs. G047 remains complete for release identification; G048's full build remains blocked.
+
+**Sources:** [E171](../evidence/2026-12-05-g052-android17-maleoon-gles.md), [E173](../evidence/2026-12-05-g050-qpr2-5-10-kernel-configs.md), [E179](../evidence/2026-12-05-g050-qpr2-kernel-matrix-vts-path.md), [Android 17 CDD](https://source.android.com/docs/compatibility/17/android-17-cdd), and [QPR2 kernel-config README](https://android.googlesource.com/kernel/configs/+/0fa04baabcdbb9583a8441936679932a81b325de/README.md).
+
+**Next:** Keep G049/G052 formal checks excluded until a separately licensed output set becomes available; continue only source analysis that can establish a bounded fact without those outputs.
+
+
+# 2026-12-05: Entry 176: Android 17 kernel interface inventory
+
+**Goal:** G050, map the Android 17 kernel interfaces and feature requirements relevant to the retained Huawei kernel against pinned QPR2 source profiles and sanitized existing evidence.
+
+**Method:** Fetched and hashed the QPR2 `kernel/configs` T/5.10 module, base config and conditional XML at commit `0fa04baabcdbb9583a8441936679932a81b325de`. Reviewed the Android 17 CDD, Memory Limiter, graphics synchronization, ZRAM writeback, ION release note and DMA-BUF documentation. Compared only against E004, E061, E122 and E163 summaries; no raw config or new device data was accessed.
+
+**Observed:** E179 shows the QPR2 Android 17 FCM 7 system matrix attaches T/5.10 with minimum 5.10.107; the target declares FCM 4, and the complete generated product matrix is unavailable. E180 records T/5.10's Binder, cgroup, sync and security settings with this conditional source applicability stated explicitly.
+
+**Observed:** Android 17 Memory Limiter documentation requires cgroup v2 with the memory controller and required controls. `CONFIG_CGROUPS=y` appears in the QPR2 profile, but neither E004 nor E163 establishes cgroup v2 mode, memory-controller state, control-file permissions or per-process activation. This is an unresolved platform requirement, not an observed device failure.
+
+**Observed:** The Android 17 release note says ION is unsupported and vendor code attempting ION use should fail. E122 records `libion.so` in the stock GLES dependency list, which establishes a link dependency only. Runtime ION use, DMA-BUF heap support and graphics fences remain unknown. Per-process ZRAM writeback is documented as a feature with separate prerequisites, not a baseline result in this evidence.
+
+**Correction:** E180 keeps QPR2 T/5.10 config assertions, Android 17 CDD MUST clauses, platform documentation and strongly recommended protections as separate categories. It does not interpret missing `CONFIG_ARM64_SW_TTBR0_PAN` alone as a CDD violation because the CDD permits hardware PAN/PXN or equivalent implementations.
+
+**Goal status:** G050 remains incomplete. Binder device list, cgroup/memory-controller behavior, graphics fence support, ION use, ZRAM feature state, generated product matrices, formal VTS, and custom non-GKI feasibility remain unresolved. No device, GSI or runtime action occurred.
+
+**Independent review:** GPT-6 Luna xhigh verified the QPR2 branch SHA and T/5.10 hashes, checked the CDD/platform classifications and conditional device conclusions, and requested one privacy wording clarification. E180 now explicitly says no private device config was opened or reproduced; the reviewer confirmed the correction. No human validation recorded.
+
+**Sources:** [E180](../evidence/2026-12-05-g050-android17-kernel-interface-inventory.md), [E179](../evidence/2026-12-05-g050-qpr2-kernel-matrix-vts-path.md), [E173](../evidence/2026-12-05-g050-qpr2-5-10-kernel-configs.md), [E163](../evidence/2026-12-04-g016-kernel-inclusive-vintf.md), and [Android 17 Memory Limiter guidance](https://source.android.com/docs/core/perf/memory-limiter).
+
+**Next:** Keep G050 at source-inventory level until attributable system/system_ext/product matrices and applicable, permitted validation inputs are available.
+
+
+# 2026-12-05: Entry 177: QPR2 Vulkan driver-name route
+
+**Goal:** G052, determine whether the QPR2 Vulkan loader source recognizes the stock driver's property and filename route.
+
+**Method:** Fetched and hashed `frameworks/native/vulkan/libvulkan/driver.cpp` at QPR2 commit `593e3052380a5890d9c5fcefcda1e7275f6a2c01` and `system/linkerconfig/contents/namespace/sphal.cc` at `9568790a80c6e3ff4d395bd34db66f0f1dd11327`. Compared their source paths with the already sanitized E070 property and E072 library basename. No device query, GSI or provider output was used.
+
+**Observed:** The QPR2 loader checks `ro.hardware.vulkan` before `ro.board.platform` and constructs `vulkan.<value>.so`. When `ro.vulkan.apex` is unset, the built-in driver uses `android_load_sphal_library`; when set, it loads through the exported APEX namespace with `android_dlopen_ext`. Its `sphal` namespace searches `/vendor/${LIB}/hw`. E070 records `ro.hardware.vulkan=hvgr_v200`; E072 records `vulkan.hvgr_v200.so` in the stock vendor hardware-library directories. This is a conditional source-level route, not proof of driver loading. E171 records source hashes and citations.
+
+**Limit:** The `ro.vulkan.apex` value, property persistence under QPR2, generated linker configuration, Vulkan library contents, dependencies and initialization are unknown. This is a property/name/search-path match only. No Vulkan compatibility or accelerated-rendering claim follows.
+
+**Goal status:** G052 remains partial. The source-level driver-name route is identified; the licensed provider output set, library ABI and runtime behavior remain unavailable or untested. No GSI-derived evidence was used.
+
+**Independent review:** GPT-6 Luna xhigh verified the pinned Vulkan source hashes and requested that the `ro.vulkan.apex` condition be stated; E171 and this entry now include that distinction. No human validation recorded.
+
+**Sources:** [E171](../evidence/2026-12-05-g052-android17-maleoon-gles.md), [E070](../evidence/2026-12-03-mlr-w09-4.3.0.118/E070-live-hvgr-gpu-match.md), [E072](../evidence/2026-12-03-mlr-w09-4.3.0.118/E072-vendor-graphics-library-names.md), and [QPR2 `sphal.cc`](https://android.googlesource.com/platform/system/linkerconfig/+/9568790a80c6e3ff4d395bd34db66f0f1dd11327/contents/namespace/sphal.cc).
+
+**Next:** Keep Vulkan at source-route level until a permitted Android 17 provider set is available.
+
+
+# 2026-12-05: Entry 178: QPR2 graphics matrix source screen
+
+**Goal:** G052, map the Android 17 QPR2 graphics HAL matrix requirements and compare them with the retained sanitized MLR-W09 main vendor-manifest inventory.
+
+**Method:** Confirmed the pinned QPR2 `hardware/interfaces` revision, fetched and hashed the Android 17 FCM 7, 8, 202404, 202504 and 202604 matrix XML as public source text, and parsed graphics HAL format/version/interface/instance/optional fields. Compared these rows with E001's sanitized main-manifest inventory. No GSI, binary, private raw XML or device input was accessed.
+
+**Observed:** The checked Android 17 QPR2 source set has mandatory graphics rows for HIDL allocator/composer/mapper at FCM 7, AIDL allocator/composer3 rows at FCM 7 and 8, and AIDL allocator/composer3 rows at FCM 202404, 202504 and 202604. E001's main manifest matches three HIDL rows at FCM 7 and the HIDL mapper row at FCM 8; it has no AIDL graphics rows. FCM 202404 and above show two required AIDL rows not found in E001.
+
+**Limit:** E001 does not include vendor fragments or ODM, so these are main-manifest inventory results only. The device declares FCM 4, which is absent from the checked Android 17 QPR2 system-matrix source/build set (E168/E177). The higher-level comparisons do not provide a formal device compatibility verdict.
+
+**License:** The owner confirmed that no separately licensed Android 17 framework/provider output set is available. All results derived from the previously accessed app-testing GSI remain excluded; this entry uses public AOSP source and the already sanitized E001 inventory only.
+
+**Goal status:** G052 remains partial. E181 adds a bounded source matrix screen; a formal VINTF result, provider ABI comparison, generated product linker configuration and runtime graphics validation remain unavailable or untested.
+
+**Independent review:** GPT-6 Luna xhigh verified E181's matrix hashes, tuples, optionality and the QPR2 HIDL version rule. The QPR2 `VersionRange.h` pin was added after review. No human validation recorded.
+
+**Sources:** [E181](../evidence/2026-12-05-g052-qpr2-graphics-matrix-source-screen.md), [E001](../evidence/2026-12-02-mlr-w09-4.3.0.118/hal-inventory.tsv), [E168](../evidence/2026-12-05-g049-android17-vintf-assessment.md), and [E177](../evidence/2026-12-05-g049-cross-version-fcm4-source-survey.md).
+
+**Next:** Keep the higher-level graphics tuple comparison labeled as source context until the complete, permitted product framework and vendor/ODM inputs are available.
+
+
+# 2026-12-05: Entry 179: Retained Huawei kernel source interface screen
+
+**Goal:** G050, compare the retained Huawei kernel source defconfig and selected implementation paths with Android 17 kernel-interface requirements.
+
+**Method:** Read selected source files from the retained Huawei kernel tree, whose official HarmonyOS 4.3.0 archive provenance is recorded in E085 and whose full kernel subtree match is recorded in E149. Hashed the selected defconfig and implementation files, then compared allowlisted config settings with QPR2 T/5.10 sources and Android 17 guidance. No device query, build, raw device config, GSI or framework/provider output was used.
+
+**Observed:** The retained source `merge_charlotte_defconfig` enables `CGROUPS`, `MEMCG`, and `MEMCG_SWAP`; its cgroup v2 implementation registers `memory.high`, `memory.max`, and `memory.swap.max` in the default hierarchy. It also enables `SYNC_FILE`. This is source-level feasibility for Android 17's documented memory-control interfaces and kernel sync-file support.
+
+**Observed:** The selected source defconfig disables Binderfs and generic DMA-BUF heaps, while enabling ION. The corresponding Binderfs, generic heap and ION code exists in the tree. Android 17's release note says vendor code attempting ION use should fail; E122's `libion.so` dependency alone does not establish that the GLES driver calls ION. ZRAM is enabled, but writeback is disabled and the source screen found no per-process Android 17 writeback interface identifiers.
+
+**Limit:** E085/E149 anchor the source package and kernel subtree, but the archive-to-firmware `.118` mapping is unknown. A source defconfig is not the effective firmware configuration. E004/E163 remain the only retained live-config evidence, and neither establishes cgroup2 mounting, memory-controller permissions, ION usage, DMA-BUF heap behavior, sync-file driver integration, or ZRAM writeback behavior.
+
+**Goal status:** G050 remains incomplete. This source screen adds positive cgroup v2 interface evidence and identifies Binderfs/ION source-profile differences; it does not establish QPR2 compatibility, formal VTS, or boot feasibility.
+
+**Independent review:** GPT-6 Luna xhigh verified the Huawei source additions and nine of ten selected-file hashes, found the Binderfs hash typo, and requested a cgroup source-line clarification. Both corrections are recorded in E180. No human validation recorded.
+
+**Sources:** [E180](../evidence/2026-12-05-g050-android17-kernel-interface-inventory.md), [E085](../evidence/2026-12-03-huawei-opensource-archive-comparison.md), [E149](../evidence/2026-12-04-g008-original-clang-archive-recovery.md), [E163](../evidence/2026-12-04-g016-kernel-inclusive-vintf.md), and [Android 17 Memory Limiter guidance](https://source.android.com/docs/core/perf/memory-limiter).
+
+**Next:** Keep source defconfig observations separate from firmware runtime claims until attributable firmware-specific evidence is available.
+
+
+# 2026-12-05: Entry 180: QPR2 LLNDK source-map label screen
+
+**Goal:** G052, determine which source-map checks remain possible for the stock GLES versioned imports without an Android 17 compiled provider output set.
+
+**Method:** Rechecked the five pinned QPR2 version maps and compared their label sets with E124's per-library version-needs labels. Hashes and exact source pins are recorded in E175. This step used public source text and sanitized evidence only; no raw symbol names, GSI, provider ELF, device query or image output was accessed.
+
+**Observed:** Each label recorded in E124 is present in its corresponding QPR2 source map: `LIBC`/`LIBC_N` for libc; `LIBC` for libdl and libm; `LIBLOG` for liblog; and `LIBNATIVEWINDOW`/`LIBNATIVEWINDOW_PLATFORM` for libnativewindow.
+
+**Limit:** This is a library/label-set check. E160/E162 do not retain per-import symbol identifiers, so source-map membership cannot be matched per symbol. Text maps also do not establish compiled provider exports, hashes, generated linker namespaces or runtime binding. E175's VNDK 31 snapshot name candidates are not a compiled Android 17 provider output.
+
+**Owner input:** No separately licensed Android 17 framework/provider output set is available for formal G049/G052 checks; all findings from the earlier app-testing GSI remain excluded.
+
+**Goal status:** G052 remains partial; source-map label presence is established, not per-symbol or provider ABI compatibility.
+
+**Independent review:** GPT-6 Luna xhigh verified the map hashes and label presence and confirmed that no per-symbol conclusion follows without identifiers. No human validation recorded.
+
+**Sources:** [E171](../evidence/2026-12-05-g052-android17-maleoon-gles.md), [E175](../evidence/2026-12-05-g051-qpr2-vndk31-provider-candidates.md), [E124](../evidence/2026-12-04-stock-gles-version-label-screen.md), and [E162](../evidence/2026-12-04-g020-per-symbol-elf-version-audit.md).
+
+**Next:** Keep the versioned-import finding at source-map label level until sanitized per-import identifiers and a permitted compiled Android 17 provider set are available.
+
+
+# 2026-12-05: Entry 181: QPR2 VNDK 31 system-image dependency
+
+**Goal:** G051, determine whether the pinned QPR2 `aosp_arm64` system-image source explicitly depends on the VNDK 31 APEX.
+
+**Method:** Rechecked the QPR2 `platform/build` and `platform/build/soong` branch SHAs, then fetched and hashed `aosp_arm64.mk`, `gsi_release.mk`, `target/product/gsi/Android.bp`, `core/soong_config.mk`, the Soong filesystem implementation, and the VNDK APEX declaration. This was read-only public source inspection; no GSI, output image, provider binary or device state was accessed.
+
+**Observed:** `aosp_arm64.mk` selects `aosp_system_image`. That image inherits `android_gsi_defaults`, whose literal `deps` list includes `com.android.vndk.v31` through `.v34`. The same product inherits `gsi_release.mk`, which requests extra VNDK snapshots 31–34; `core/soong_config.mk` exports that variable separately to Soong. The Soong filesystem source defines the image module as packaging dependencies and their transitive dependencies. E182 records the source pins, hashes and excerpts.
+
+**Inference:** QPR2 source therefore contains a package-relevant dependency path from the selected `aosp_arm64` system image to the VNDK 31 APEX module. The direct dependency list is a separate source declaration from `PRODUCT_EXTRA_VNDK_VERSIONS`.
+
+**Limit:** No product resolution or build was run, and no separately licensed Android 17 framework/provider output set is available. Actual APEX inclusion and contents, generated linker configuration, provider ABI, formal VINTF outcome and runtime behavior remain unknown or untested. All GSI image-derived findings remain excluded.
+
+**Goal status:** G051 advances to source-declared image dependency evidence; package output and compatibility remain partial. G048's full product build remains blocked: due to the host environment, unable to run a full Android 17 QPR2 product build. No device state changed.
+
+**Independent source cross-check:** GPT-6 Luna xhigh independently traced the product and Soong dependency path and confirmed the distinction between the variable and literal image dependencies. No human validation recorded.
+
+**Sources:** [E182](../evidence/2026-12-05-g051-qpr2-vndk31-system-image-dependency.md), [E172](../evidence/2026-12-05-g048-arm64-product-and-apex-closure.md), [E174](../evidence/2026-12-05-g051-qpr2-vndk31-linker-admission.md), and [E175](../evidence/2026-12-05-g051-qpr2-vndk31-provider-candidates.md).
+
+**Next:** Keep G051 at source-declared dependency level until a permitted product output set can establish actual APEX contents and generated linker configuration.
+
+
+# 2026-12-05: Entry 182: QPR2 libvintf HAL matrix semantics
+
+**Goals:** G049 and G052, check whether the QPR2 framework graphics matrix rows support a formal missing-HAL conclusion from E001.
+
+**Method:** Read and hash `MatrixHal.h`, `parse_xml.cpp`, `HalManifest.cpp`, `VintfObject.cpp`, `check_vintf.cpp`, `CompatibilityMatrix.h`, `CompatibilityMatrix.cpp`, and `LibVintfTest.cpp` at QPR2 `platform/system/libvintf` commit `4bb656a28cd971ec7577415d5b473624f9443075`. Opened the Android compatibility-matrix documentation. No GSI, image output, provider binary, new device query, or private raw manifest was used. E001's existing sanitized main-manifest inventory was consulted for comparison scope.
+
+**Observed:** `MatrixHal` has no `optional` field, and the QPR2 XML parser does not read that attribute. QPR2 can combine higher-level HAL rows as optional for target FCM 4. The pinned runtime `checkCompatibility` path compares sepolicy and kernel data for the device manifest; it does not compare HAL-row presence. A pinned `FullCompat` unit test confirms that a device manifest can omit a HAL listed in its framework matrix and still pass this method. `check_vintf --check-compat` also calls `checkDeprecation`, which returns `NAME_NOT_FOUND` if the complete loaded matrix set has no exact target-level matrix. The checked system matrices lack FCM 4, but system_ext and product inputs remain unknown. `check_vintf --check-one /system` instead checks source HAL metadata against framework matrix fragments and checks that matrix interfaces have source definitions.
+
+**External:** The Android compatibility-matrix documentation describes framework matrix HAL rows as requirements. It says `optional` is deprecated after Android 15 and has no effect, and tests should enforce requirements for installed HALs.
+
+**Correction:** E181 previously treated every QPR2 row as a mandatory device-side check based on the `optional` attribute. E183 withdraws that inference. E181 now reports source-declared rows and a limited comparison with E001. E178's Android 12–14 FCM 4 optional and required counts remain scoped to those pinned matrices. E171 says the lack of AIDL rows in E001 is not a formal device mismatch. This does not establish that Android 17 can run without those HALs.
+
+**Limit:** E001 contains the main vendor manifest only. The checked QPR2 system-matrix sources lack FCM 4; system_ext and product inputs remain unknown. The owner reports that no separately licensed Android 17 framework/provider output set is available for formal G049/G052 checks. The documentation points to tests for installed-HAL requirements, but no applicable QPR2 graphics test was identified or run.
+
+**Goal status:** G049 remains without a formal QPR2 VINTF verdict. G052 remains a source-level graphics and provider assessment. GSI-derived results remain excluded; no device state changed.
+
+**Independent review:** GPT-6 Luna xhigh reviewed the matrix merge, exact-level deprecation check, compatibility method, and source-check paths. The review prompted corrections to the target-matrix description and the scope of the E178/E181 wording; the parent applied them and rechecked the source ranges. No human validation recorded.
+
+**Sources:** [E183](../evidence/2026-12-05-g052-qpr2-libvintf-matrix-semantics.md), [E181](../evidence/2026-12-05-g052-qpr2-graphics-matrix-source-screen.md), [E171](../evidence/2026-12-05-g052-android17-maleoon-gles.md), and [Android compatibility-matrix documentation](https://source.android.com/docs/core/architecture/vintf/comp-matrices).
+
+**Next:** Keep the HAL comparison at source-inventory level until applicable generated matrices and complete, permitted device inputs are available.
+
+
+# 2026-12-05: Entry 183: QPR2 higher-level kernel matrix behavior
+
+**Goal:** G050, determine whether QPR2 carries higher-level kernel requirements into the combined matrix for a device that declares FCM 4.
+
+**Method:** Rechecked `CompatibilityMatrix.cpp`, `VintfObject.cpp`, `KernelInfo.cpp`, and `Level.h` at QPR2 `platform/system/libvintf` commit `4bb656a28cd971ec7577415d5b473624f9443075`. Compared the pinned source path with E179's QPR2 T/5.10 matrix trace and E163's sanitized kernel metadata. No device query, GSI, output image, or provider binary was used.
+
+**Observed:** The QPR2 matrix combiner makes HAL and XML rows from levels above the target FCM optional, but still adds their kernel rows. `VintfObject` combines loaded system, system_ext, and product matrix fragments using the device manifest's FCM. `KernelInfo` rejects matching R-or-later kernel requirements when the device manifest omits the kernel FCM, before checking the minLTS value.
+
+**Inference:** If the generated matrix set includes the FCM 7 T/5.10 requirement, E163's kernel metadata is expected to fail the source path because it records no kernel FCM. If an explicit kernel FCM selects that T/5.10 group, the recorded 5.10.43 version is below its 5.10.107 minimum. This is a conditional source result, not a generated-matrix or VTS result.
+
+**Limit:** The complete generated system/system_ext/product matrix set was not available. No `checkvintf`, VTS, build, or device operation ran. The common-kernel ACK note does not classify this non-GKI Huawei kernel.
+
+**Goal status:** G050 has a conditional source-level kernel blocker. The formal framework matrix, VTS outcome, and non-GKI boot feasibility remain unknown.
+
+**Independent review:** GPT-6 Luna xhigh rechecked the matrix merge and kernel-level behavior against the pinned source. No human validation recorded.
+
+**Sources:** [E179 QPR2 kernel matrix and VTS path](../evidence/2026-12-05-g050-qpr2-kernel-matrix-vts-path.md), [E163 sanitized kernel metadata](../evidence/2026-12-04-g016-kernel-inclusive-vintf.md), and QPR2 [`CompatibilityMatrix.cpp`](https://android.googlesource.com/platform/system/libvintf/+/4bb656a28cd971ec7577415d5b473624f9443075/CompatibilityMatrix.cpp#L336-L434), [`VintfObject.cpp`](https://android.googlesource.com/platform/system/libvintf/+/4bb656a28cd971ec7577415d5b473624f9443075/VintfObject.cpp#L181-L252), [`KernelInfo.cpp`](https://android.googlesource.com/platform/system/libvintf/+/4bb656a28cd971ec7577415d5b473624f9443075/KernelInfo.cpp#L71-L164), and [`Level.h`](https://android.googlesource.com/platform/system/libvintf/+/4bb656a28cd971ec7577415d5b473624f9443075/include/vintf/Level.h#L40-L45).
+
+**Next:** Keep the kernel conclusion conditional until the complete generated QPR2 matrix set and corresponding test output can be examined under permitted terms.
+
+
+# 2026-12-05: Entry 184: QPR2 product and system_ext matrix paths
+
+**Goal:** G049, determine whether an explicit product or system_ext FCM 4 matrix could satisfy the QPR2 checker's exact target-level gate.
+
+**Method:** Read and hash the QPR2 `hardware/interfaces`, `platform/build`, `system/libhidl`, and `system/libvintf` source paths pinned in E184. Inspected the `aosp_arm64` generic product chain, product/system_ext image defaults, product matrix generator, libvintf matrix directory loader, `checkDeprecation()`, and matrix combine path. Public AOSP documentation describes product and system_ext framework matrices. No build, GSI, output binary, device query, private XML or runtime test was used.
+
+**Observed:** QPR2 system matrix sources have FCM 7, 8, 202404, 202504 and 202604, with no FCM 4. The generic ARM64 product includes the product-matrix module, but the generator produces no output if `DEVICE_PRODUCT_COMPATIBILITY_MATRIX_FILE` is unset. The generic system_ext image defaults include a system_ext manifest and no FCM module. libvintf searches system, system_ext and product directories. `checkDeprecation()` selects an explicitly matching FCM level before matrix combination; an unspecified-level product/system_ext fragment does not satisfy the exact-level gate by itself. An explicit FCM 4 fragment in either partition could satisfy it.
+
+**Inference:** The default generic AOSP product path does not add an FCM 4 product or system_ext matrix. This does not resolve the exact-level result for a future MLR-W09 build because its device-specific product configuration and generated matrices are unavailable.
+
+**Owner input:** No separately licensed Android 17 framework/provider output set is available for formal G049/G052 checks. All findings derived from the earlier app-testing GSI remain excluded.
+
+**Goal status:** G049 remains incomplete without a formal QPR2 checker result. The source-level FCM gate is now bounded to the complete generated set, including custom product and system_ext matrices. No device state changed.
+
+**Independent review:** GPT-6 Luna xhigh traced the product/system_ext load path and the exact-level versus combined-matrix distinction; the parent independently checked the cited libvintf control flow and key product source lines. No human validation recorded.
+
+**Sources:** [E184](../evidence/2026-12-05-g049-qpr2-product-systemext-matrix-path.md), [E168](../evidence/2026-12-05-g049-android17-vintf-assessment.md), [E176](../evidence/2026-12-05-g049-qpr2-checkvintf-matrix-gate.md), [E183](../evidence/2026-12-05-g052-qpr2-libvintf-matrix-semantics.md), and the [AOSP VINTF matrix documentation](https://source.android.com/docs/core/architecture/vintf/comp-matrices).
+
+**Next:** Keep G049 formal status incomplete until a complete, permitted framework matrix set and attributable MLR-W09 inputs are available.
+
+
+# 2026-12-05: Entry 185: G050 FCM conclusion narrowed to available source inputs
+
+**Goal:** G050, assess the Android 17 QPR2 kernel path without treating the absence of an FCM 4 system matrix as proof about all product inputs.
+
+**Correction:** E169 now incorporates E184. The checked system-matrix sources lack FCM 4, and the generic `aosp_arm64` chain provides no FCM 4 product or system_ext matrix by default. A device-specific product or system_ext source could add an explicit FCM 4 matrix. Because the MLR-W09 product inputs are unavailable, the complete target-FCM gate is unresolved.
+
+**Interpretation:** E179 still identifies the FCM 7 T/5.10 profile and its `minlts=5.10.107`, with kernel-FCM handling that may reject the recorded 5.10.43 case before config evaluation. This remains conditional on the complete generated matrix set. The common-kernel ACK table does not classify Huawei's non-GKI kernel.
+
+**Owner input:** No separately licensed Android 17 framework/provider output set is available for formal G049/G052 checks. All findings derived from the previously accessed app-testing GSI remain excluded. This correction uses pinned public source only.
+
+**Goal status:** G050 remains incomplete. The source review does not support a compatibility claim, but it does not establish a boot failure. No VTS, build, device or runtime check was performed.
+
+**Sources:** [E169](../evidence/2026-12-05-g050-android17-kernel-feasibility.md), [E179](../evidence/2026-12-05-g050-qpr2-kernel-matrix-vts-path.md), and [E184](../evidence/2026-12-05-g049-qpr2-product-systemext-matrix-path.md).
+
+**Next:** Keep the kernel result conditional until the complete MLR-W09 product/system_ext matrix inputs and a permitted validation set are available.
+
+
+# 2026-12-05: Entry 186: Wave 1 source-only closeout
+
+**Goals:** G048–G052, finish the permitted source-only review after the owner confirmed that no separately licensed Android 17 framework/provider output set is available.
+
+**Correction:** E175 no longer references an image-derived `libdl` weak-export result. Its VNDK 31 snapshot candidates are explicitly limited to source-available snapshot inputs, not a product-built Android 17 provider set. E168, E171, E175 and E183 exclude all findings derived from the app-testing GSI.
+
+**Observed:** E184 shows that the standard QPR2 `aosp_arm64` source chain supplies no FCM 4 product or system_ext matrix by default. A custom product or system_ext matrix could provide an explicit FCM 4 entry, so the complete MLR-W09 matrix set remains unknown. E169 now states the kernel conclusion at the same conditional level.
+
+**Validation:** `git diff --check` passed. `scripts/validate_evidence_links.py` checked 183 Markdown files with no broken local links. `scripts/validate_evidence_references.py` resolved all 175 visible evidence references to 181 records. `scripts/audit_public_evidence.py` checked 191 public evidence text files and found no configured privacy markers or private artifacts.
+
+**Goal status:** The source-only records and roadmap are updated. G048 still lacks a full product build. G049 has no formal QPR2 VINTF result. G051 lacks a resolved product package and generated namespace. G052 lacks an attributable product-built provider set and runtime results. The Wave 1 goal is blocked on external inputs; no device, GSI, build or runtime operation occurred in this closeout.
+
+**Sources:** [Wave 1 roadmap status](../docs/roadmap.md#android-17-qpr2-wave-1-status), [E175](../evidence/2026-12-05-g051-qpr2-vndk31-provider-candidates.md), [E169](../evidence/2026-12-05-g050-android17-kernel-feasibility.md), and [E184](../evidence/2026-12-05-g049-qpr2-product-systemext-matrix-path.md).
+
+**Next:** Resume formal checks only when a separately licensed framework/provider output set or a capable Linux build host becomes available. Keep all GSI-derived findings excluded.

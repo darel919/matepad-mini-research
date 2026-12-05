@@ -57,7 +57,7 @@ The seven-provider union has **87 distinct candidate import names**, 46 with at 
 - **Unknown:** Provider resolution for the other 65 unversioned imports; generated QPR2 linker configuration; any built or installed VNDK 31 APEX; QPR2 compiled LLNDK provider symbols; EGL or Vulkan initialization; composer, mapper, allocator or gralloc operation; and rendering or acceleration.
 - The zero candidate counts for `android.hardware.graphics.common@1.0.so` and `libutilscallstack.so` mean only that no eligible imported name matched their exports in this static comparison. Both remain direct `DT_NEEDED` dependencies in E122.
 - The three `libion.so` name candidates do not show whether the driver calls ION APIs. E166 records Android 17's warning that vendor code using ION "should fail".
-- The four `libdl.so` imports that were weak-only against the QPR2 implementation, as reported in E171, are outside this VNDK-SP set and were not resolved here.
+- This audit covers the 152 unversioned imports only. E171 records source-map label availability for the 118 versioned imports; per-symbol matching remains unavailable because the sanitized import records omit symbol identifiers.
 - This step did not use the GSI artifact accessed earlier without completing the official agreement step. All findings derived from that artifact remain excluded from E168/E171. No GSI agreement decision is inferred.
 
 ## Reproduction and handling
